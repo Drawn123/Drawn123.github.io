@@ -56,7 +56,7 @@ knowledge_id: "algorithm-template"
 url: "/algorithm/template/template/"
 title: "ICPC 算法模板"
 date: 2025-12-23
-lastmod: 2026-11-18
+lastmod: 2026-11-26
 tags:
   - "ICPC"
   - "前缀和 | Prefix Sum"
@@ -113,7 +113,7 @@ draft: false
 > 1. **数据类型**：除特殊说明（如显式使用 `__int128`、`double` 或局部位运算变量）外，默认全文代码开头均包含 `#define int long long`。
 > 2. **数值上限**：在默认 `long long` 语境下，无穷大 `INF` 统一采用 `1e18`。
 > 3. **数组下标**：图论、树形结构及数据结构模板默认采用 **1-based** 下标。
-> 4. **输入输出**：默认开启 `ios::sync_with_stdio(false); cin.tie(nullptr);`。
+> 4. **输入输出**：默认开启 `ios::sync_with_stdio(false); cin.tie(nullptr);`，`endl` 默认宏替换为 `'\n'`，只换行、不刷新。交互题见[换行与交互题](#换行与交互题)。
 
 
 
@@ -7929,6 +7929,8 @@ inline int get_log2_lg(int x){
 
 ### 快速读入
 
+下面的 `read()` 只读非负整数，调用时需保证还有数字可读。关闭同步后，不要混用 `cin` 与 `getchar()` / `scanf()` 读取同一份输入，输出也不要混用 `cout` 与 `printf()`。
+
 ```c++
 int read(){
     int ret=0;
@@ -7946,7 +7948,7 @@ int read(){
 #include<bits/stdc++.h>
 using namespace std;
 #define int long long 
-#define endl '\n'
+#define endl '\n' // 交互题注释掉这一行，使用标准 endl 刷新输出
 #define pii pair<int,int>
 
 const int MOD=998244353;
@@ -7973,6 +7975,85 @@ signed main(){
 diff.assign(n + 2, vector<int>(m + 2, 0));
 pre.assign(n + 2, vector<int>(m + 2, 0));
 ```
+
+### 换行与交互题
+
+`'\n'` 是换行字符，`"\n"` 是含换行的字符串，都不主动刷新输出缓冲区。`"/n"` 写反了斜杠，`"\\n"` 会输出字面上的 `\n`，都不会换行。
+
+标准 `endl` 会换行并刷新；模板把 `endl` 宏替换成了 `'\n'`，所以普通题中写 `cout<<ans<<endl;` 只换行，避免每行都强制刷新。
+
+**交互题先注释掉公共外壳中的 `endl` 宏。** 每次完整输出询问后刷新，再读回答。`cin.tie(nullptr)` 取消了读入前自动刷新 `cout` 的绑定，不能靠后面的 `cin` 刷新询问。
+
+```c++
+// 已注释掉 endl 宏；询问格式和返回值按题面修改
+int ask(int l,int r){
+    cout<<"? "<<l<<" "<<r<<endl;
+    int res;
+    if(!(cin>>res)) exit(0);
+    if(res==-1) exit(0); // 仅适用于题面用 -1 表示交互失败的情况
+    return res;
+}
+```
+
+也可以保留宏，询问写成 `cout<<"? "<<l<<" "<<r<<'\n'<<flush;`，或换行后调用 `cout.flush();`。`flush` 只刷新，不补换行。最终答案也按题面格式输出并刷新，不向标准输出打印调试信息。
+
+宏还在时，`std::endl` 中的 `endl` 也会被替换，不能靠加 `std::` 绕过。
+
+### 小数输出与浮点精度
+
+保留小数点后 $k$ 位，用 `fixed<<setprecision(k)`，需要 `<iomanip>`，公共头文件 `<bits/stdc++.h>` 已包含。
+
+```c++
+double ans=1.0/6;
+cout<<fixed<<setprecision(2)<<ans<<endl; // 0.17
+cout<<fixed<<setprecision(6)<<ans<<endl; // 0.166667
+```
+
+输出会按实际存储的浮点值舍入，不是截断；不要依赖十进制恰好处于中点时一定向上舍入。只写 `setprecision(k)`，在默认格式下表示 $k$ 位有效数字，可能使用科学计数法。
+
+`fixed` 和精度设置会影响后续浮点输出，跨 `solve()` 也会保留。需要恢复默认格式时写 `cout<<defaultfloat<<setprecision(6);`。格式设置不会把整数表达式自动变成小数。
+
+#### 整数除法与类型转换
+
+```c++
+int a=1,b=3; // b!=0
+double x=a/b;                 // 0，先做了整数除法
+double y=1.0*a/b;             // 先转成 double 再除
+long double z=(long double)a/b;
+cout<<fixed<<setprecision(10)<<z<<endl;
+```
+
+`(double)(a/b)` 也来不及保留小数，必须在除法前转换。`double` 通常只有约 $15\sim16$ 位十进制有效数字，多输出几位不能提高计算精度；需要时用 `long double`，常量写成 `1.0L`，但其精度取决于编译环境。金额等要求十进制精确计算的问题可按题意转成整数单位。
+
+#### 判等、取整与负零
+
+```c++
+double a=0.1+0.2,b=0.3;
+const double eps=1e-9;
+bool same=fabs(a-b)<eps; // eps 按数据范围和题目误差要求选取
+
+cout<<floor(-1.8)<<endl; // -2，向下取整
+cout<<ceil(-1.8)<<endl;  // -1，向上取整
+cout<<(int)(-1.8)<<endl; // -1，向零截断
+cout<<round(-1.5)<<endl; // -2，中点向远离 0 的方向取整
+```
+
+上面的 `eps` 比较用于绝对误差；题目若给出相对误差要求，还要结合数值大小判断。`fixed<<setprecision(k)` 只控制显示，不会改变变量中的值，也不能修复前面的整数除法或计算误差。
+
+输出接近 $0$ 的负数可能得到 `-0.000000`。若题目要求消除负零，例如保留 $6$ 位时，可在最终输出前将 `fabs(ans)<0.5e-6` 的 `ans` 置为 `0`；不要把这个显示阈值用于中间计算。
+
+### 读入与类型易错点
+
+| 写法 | 注意事项 |
+| --- | --- |
+| `cin>>s` | 跳过前导空白，读到下一个空白为止；含空格的整行用 `getline` |
+| `cin>>c` | `c` 为 `char` 时默认跳过空格、换行；要保留空白用 `cin.get(c)` |
+| `while(cin>>x)` | 用本次读入结果控制循环；预先判断 `eof()` 不能保证下次读入成功 |
+| `s[i]-'0'` | 数字字符转数值，需保证字符在 `'0'` 到 `'9'` 之间 |
+| `stoll(s)` | 转成 `long long`；`stoi(s)` 返回库接口的 `int`，常见评测环境中为 32 位，不会因宏而变成 64 位 |
+| `1LL<<k` | 用 64 位整数移位；`1<<k` 的左侧仍是普通 `int` 字面量，常用非负掩码需保证 $0\le k<63$ |
+
+`#define int long long` 只替换代码中的 `int` 标记，不会改变字面量和库函数返回类型。若单独使用 C 风格 IO，`long long` 用 `%lld`；`scanf` 读 `double` 用 `%lf`，读 `long double` 用 `%Lf`，`printf` 输出时分别用 `%.6f`、`%.6Lf`。格式串不会被宏修改。
 
 ### int128
 
@@ -8052,12 +8133,69 @@ using namespace my128;
 
 ### getline
 
-* 使用 `getline` 读取整行，不要忘记吸收上一行行末换行符
-* 循环內部 `getline(cin,line)` 整行读取
-* `stringstream ss(line)` 把字符串 line 包装成一个输入流 ss ，ss 和 cin 一样，会跳过空格
-* **`ss >> l >> r` 与 `ss >> v`**：
-  * 先用 `ss >> l >> r` 提取前两个数
-  * 再利用 `if (ss >> v)` 进行尝试提取：如果这一行还有第 3 个数，提取成功返回 `true`（说明是修改）
+`getline(cin,line)` 读取一整行，保留行内空格，读走行末的 `'\n'`，但不把换行放进 `line`。空行会读成空字符串，也算成功读到一行。
+
+#### cin 后接 getline
+
+`cin>>n` 读完数字后，行末换行还在。此时直接 `getline`，如果后面紧接换行，就会得到空字符串。题目保证正文从下一行开始时，先丢弃当前行剩余内容，再逐行读取：
+
+```c++
+void solve(){
+    int n;
+    cin>>n;
+    cin.ignore(numeric_limits<streamsize>::max(),'\n');
+    string line;
+    for(int i=1;i<=n;i++){
+        if(!getline(cin,line)) return;
+        cout<<line<<endl;
+    }
+}
+```
+
+`cin.ignore()` 不带参数只丢弃一个字符，只有确定下一个字符就是换行时才够用。上面的写法会丢弃直到换行的所有内容，**同一行还有有效数据时不能这样跳过**。也可以额外 `getline(cin,line)` 一次读走当前行剩余部分，原有 CF 52C 例题采用的就是这种写法。
+
+只有从 `>>` 切换到逐行读入时需要处理残留内容，连续调用 `getline` 不要每次都额外吸收换行，否则会跳过有效行。
+
+不需要保留空行和行首空白时，可以写：
+
+```c++
+string line;
+getline(cin>>ws,line);
+```
+
+`ws` 会跳过所有连续空白，包括多个换行和下一行开头的空格。空行有意义、需要保留缩进时，用前面的 `ignore` 加 `getline`。
+
+#### 读到文件结束与自定义分隔符
+
+```c++
+string line;
+while(getline(cin,line)){
+    cout<<line<<endl;
+}
+```
+
+即使文件最后一行没有换行，只要读到了字符，这一行仍会被处理。`getline(cin,line,',')` 则读到逗号为止，读走逗号但不保存，逗号前的换行也会作为普通字符读入。
+
+#### stringstream 拆分一行
+
+`stringstream ss(line)` 将这一行当成输入流，`ss>>x` 和 `cin>>x` 一样默认跳过前导空白。每行重新创建 `ss`，避免上一行的内容和失败状态影响后续读入。
+
+```c++
+string line;
+while(getline(cin,line)){
+    stringstream ss(line);
+    int l,r,v;
+    if(!(ss>>l>>r)) continue;
+    if(ss>>v){
+        // 读到第三个数，按修改处理
+    }
+    else{
+        // 只有两个数，按查询处理
+    }
+}
+```
+
+这里假设每行只有 $2$ 个或 $3$ 个整数。`if(ss>>v)` 是尝试读入第三个数，能直接处理行末多余空格，不要只凭 `ss.eof()` 判断是否还有参数。
 
 完整的读入和区间拆分见[CF 52C 环形区间例题](#example-cf-52c)。
 
