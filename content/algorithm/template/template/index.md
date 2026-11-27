@@ -56,7 +56,7 @@ knowledge_id: "algorithm-template"
 url: "/algorithm/template/template/"
 title: "ICPC 算法模板"
 date: 2025-12-23
-lastmod: 2026-11-26
+lastmod: 2026-11-27
 tags:
   - "ICPC"
   - "前缀和 | Prefix Sum"
@@ -7758,7 +7758,7 @@ vector<int> randperm(int n) {
 
     - `insert()` 插入的数是一个 pair
 
-    - `erase()` 输入的参数是 pair 或者迭代器
+    - `erase()` 输入键或迭代器；按键删除返回删除数量，按迭代器删除返回后继迭代器
 
     - `find()`
 
@@ -7771,6 +7771,49 @@ vector<int> randperm(int n) {
     - 和上面类似，增删改查的时间复杂度是 O (1)
 
     - 不支持 `lower_bound()/upper_bound()`，迭代器的 `++`、`--`
+
+------
+
+#### map 边遍历边修改
+
+`map` 可以边遍历边修改，但要区分修改值、插入和删除。常见实现使用红黑树，每个元素单独存放在一个节点中；插入时调整节点之间的连接，不会搬走已有元素，所以已有迭代器仍然有效。删除只会使指向被删元素的迭代器和引用失效，这是[标准对关联容器的保证](https://eel.is/c++draft/associative.reqmts#general-175)。
+
+**修改值：** 用引用遍历，修改 `second` 即可。`first` 是只读的键，直接修改会破坏有序性；要改键应先删除再插入。以下片段省略公共头文件和 `main()`。
+
+```c++
+map<int,int> mp={{1,2},{3,4}};
+for(auto &[x,y]:mp){ // C++17，x、y 引用原元素
+    y++;            // 修改 mp 中的值
+}
+// 若写 auto [x,y]，得到的是副本，修改 y 不影响 mp
+```
+
+**插入元素：** `mp[x]` 在键不存在时也会插入元素，`map<int,int>` 的新值初始为 `0`；只想查询是否存在时用 `find()`。默认按键升序遍历，若循环中插入的新键大于当前键，且之后没有被删除，就会在后续被访问；小于当前键则不会回头访问。
+
+```c++
+map<int,int> mp={{1,1},{3,1}};
+for(auto [x,y]:mp){
+    cout<<x<<' ';
+    if(x==1){
+        mp[0]++; // 位于当前键之前，本轮不会访问
+        mp[2]++; // 位于当前键之后，接下来会访问
+    }
+}
+// 输出：1 2 3
+```
+
+范围 `for` 底层仍通过迭代器不断 `++`，不是先复制整个容器；即使写 `auto [x,y]`，也只复制当前元素。因此，若每次访问 `x` 都插入 `x+1`，循环就可能不断延长，不能按初始 `mp.size()` 估计遍历次数。只想根据修改前的数据转移时，可以先写 `auto old=mp;`，遍历 `old` 并修改 `mp`，复制的时间和额外空间均为 $O(n)$。参见[范围 for 的等价展开](https://eel.is/c++draft/stmt.ranged)和[下标访问规则](https://eel.is/c++draft/map.access)。
+
+**删除当前元素：** 用显式迭代器接住 `erase` 返回的后继，删除分支不再额外 `++`。
+
+```c++
+for(auto it=mp.begin();it!=mp.end();){
+    if(it->second==0) it=mp.erase(it);
+    else ++it;
+}
+```
+
+不能先 `mp.erase(it)` 再 `++it`，因为 `it` 已经失效。范围 `for` 中即使 `x,y` 是副本，删除当前键后继续下一轮也会递增失效的隐藏迭代器。`unordered_map` 的插入还可能触发 rehash，使所有迭代器失效，不能直接套用 `map` 的插入结论，参见[无序关联容器规则](https://eel.is/c++draft/unord.req#general-9)。
 
 ------
 
