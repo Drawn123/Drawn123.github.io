@@ -56,7 +56,7 @@ knowledge_id: "algorithm-template"
 url: "/algorithm/template/template/"
 title: "ICPC 算法模板"
 date: 2025-12-23
-lastmod: 2026-11-27
+lastmod: 2026-12-04
 tags:
   - "ICPC"
   - "前缀和 | Prefix Sum"
@@ -114,8 +114,6 @@ draft: false
 > 2. **数值上限**：在默认 `long long` 语境下，无穷大 `INF` 统一采用 `1e18`。
 > 3. **数组下标**：图论、树形结构及数据结构模板默认采用 **1-based** 下标。
 > 4. **输入输出**：默认开启 `ios::sync_with_stdio(false); cin.tie(nullptr);`，`endl` 默认宏替换为 `'\n'`，只换行、不刷新。交互题见[换行与交互题](#换行与交互题)。
-
-
 
 ## 数据结构
 
@@ -181,7 +179,6 @@ void solve(){
 
 这里保留数组偏移的写法，前缀和可以为负。每组沿原路径清空访问过的计数，多测总时间为 $O(\sum n)$。
 
-
 ```c++
 vector<int> cnt(1e6);
 void solve(){
@@ -223,7 +220,6 @@ void solve(){
 每次反转都是交换若干对固定的对称位置，所以操作之间可以合并：同一对交换偶数次还原，奇数次才交换。差分记录覆盖次数，最后只扫各段左半边，覆盖为奇数就交换一次。
 
 普通的区间反转不能这样处理，能合并是因为这里每次操作的对称中心固定。时间复杂度 $O(n+q\log k)$；预处理每个位置所属段后，可以降到 $O(n+q)$。
-
 
 ```c++
 void solve(){
@@ -361,8 +357,8 @@ void solve(){
 for(int i=1;i<=n;i++){
     for(int j=1;j<=m;j++){
         pre[i][j]=pre[i-1][j]+pre[i][j-1]-pre[i-1][j-1]+a[i][j];
-    }  
-} 
+    }
+}
 // 查询矩形区域内的前缀和
 while(q--){
     int x1,y1,x2,y2;
@@ -416,11 +412,19 @@ void solve(){
 
 ### 二维差分
 
+读入行列数后调用 `init(n,m)`。`add` 修改闭矩形，`get` 还原每个位置的增量。有初始矩阵时，最终值为 `a[i][j]+pre[i][j]`。
+
 ```c++
-// diff（差分矩阵）和 pre（结果前缀和矩阵）
-vector<vector<int>> diff(n + 2, vector<int>(m + 2, 0));
-vector<vector<int>> pre(n + 2, vector<int>(m + 2, 0)); 
-// 矩阵内所有的点 +w
+int n,m;
+vector<vector<int>> diff,pre;
+
+void init(int rows,int cols){
+    n=rows;
+    m=cols;
+    diff.assign(n+2,vector<int>(m+2,0));
+    pre.assign(n+2,vector<int>(m+2,0));
+}
+
 void add(int x1,int y1,int x2,int y2,int w){
     diff[x1][y1] += w;
     diff[x1][y2+1] -= w;
@@ -428,66 +432,59 @@ void add(int x1,int y1,int x2,int y2,int w){
     diff[x2+1][y2+1] += w;
 }
 void get(){
-    for(int i = 1; i <= n; i++){
-        for(int j = 1; j <= m; j++){
-            pre[i][j] = pre[i-1][j] + pre[i][j-1] - pre[i-1][j-1] + diff[i][j];
+    for(int i=1;i<=n;i++){
+        for(int j=1;j<=m;j++){
+            pre[i][j]=pre[i-1][j]+pre[i][j-1]-pre[i-1][j-1]+diff[i][j];
         }
     }
-    // 此时的 pre[i][j] 就是差分修改后、你想要的最终原数组
 }
 ```
-
-
 
 ### 并查集
 
 ```c++
 struct DSU{
-  vector<int> fa,sz;// 父节点，集合大小
-  int cnt;
-  DSU(int n):fa(n+1),sz(n+1,1),cnt(n){
-    for(int i=1;i<=n;i++) fa[i]=i;
-  }
-  int find(int x){
-    if(fa[x]==x) return x;
-    return fa[x]=find(fa[x]);
-  }
-  void merge(int x,int y){
-    int fx=find(x),fy=find(y);
-    if(fx==fy) return ;
-    if(sz[fx]<sz[fy]) swap(fx,fy);
-    fa[fy]=fx;
-    sz[fx] += sz[fy];
-    cnt--;
-  }
-  bool same(int x,int y){
-    return find(x)==find(y);
-  }
-  // x所在集合的元素个数
-  int size(int x){
-    return sz[find(x)];// 先找根
-  }
+    vector<int> fa,sz;// 父节点，集合大小
+    int cnt;
+    DSU(int n):fa(n+1),sz(n+1,1),cnt(n){
+        for(int i=1;i<=n;i++) fa[i]=i;
+    }
+    int find(int x){
+        if(fa[x]==x) return x;
+        return fa[x]=find(fa[x]);
+    }
+    void merge(int x,int y){
+        int fx=find(x),fy=find(y);
+        if(fx==fy) return ;
+        if(sz[fx]<sz[fy]) swap(fx,fy);
+        fa[fy]=fx;
+        sz[fx] += sz[fy];
+        cnt--;
+    }
+    bool same(int x,int y){
+        return find(x)==find(y);
+    }
+    // x所在集合的元素个数
+    int size(int x){
+        return sz[find(x)];// 先找根
+    }
 };
 ```
 
-### 扩展域并查集 
-
-
+### 扩展域并查集
 
 ### 带权并查集
-
-
 
 ### 树状数组
 
 - 核心用于维护**可逆的前缀和**（如加减法、异或），**不支持**动态修改下的区间最值（Max / Min）；**不支持**复杂的区间覆盖、乘法等非可逆操作。
 - **常见模式、写法与复杂度**
 
-| **使用模式**                  | **维护对象**                          | **修改方式**                                            | **查询方式**                                  | **时间复杂度**                     |
-| ----------------------------- | ------------------------------------- | ------------------------------------------------------- | --------------------------------------------- | ---------------------------------- |
-| **单点修改 + 区间查询**       | 原数组 $A$                            | `add(x, k)`  位置 $x$ 增加 $k$                          | `range(L, R)`  返回区间 $[L, R]$ 的和         | 修改 $O(\log N)$  查询 $O(\log N)$ |
-| **区间修改 + 单点查询**       | 差分数组 $D$  ($D_i = A_i - A_{i-1}$) | `add(L, k)`  `add(R + 1, -k)`  区间 $[L, R]$ 统一加 $k$ | `query(x)`  返回位置 $x$ 的当前真实值 $A_x$   | 修改 $O(\log N)$  查询 $O(\log N)$ |
-| **权值树状数组（第 $k$ 小）** | 数值出现频次                          | `add(val, 1)`  插入数值 $val$                           | `kth(k)`  通过内部倍增返回全局第 $k$ 小的数值 | 插入 $O(\log N)$  查询 $O(\log N)$ |
+| **使用模式** | **维护对象** | **修改方式** | **查询方式** | **时间复杂度** |
+| --- | --- | --- | --- | --- |
+| **单点修改 + 区间查询** | 原数组 $A$ | `add(x, k)`  位置 $x$ 增加 $k$ | `range(L, R)`  返回区间 $[L, R]$ 的和 | 修改 $O(\log N)$  查询 $O(\log N)$ |
+| **区间修改 + 单点查询** | 差分数组 $D$  ($D_i = A_i - A_{i-1}$) | `add(L, k)`  `add(R + 1, -k)`  区间 $[L, R]$ 统一加 $k$ | `query(x)`  返回位置 $x$ 的当前真实值 $A_x$ | 修改 $O(\log N)$  查询 $O(\log N)$ |
+| **权值树状数组（第 $k$ 小）** | 数值出现频次 | `add(val, 1)`  插入数值 $val$ | `kth(k)`  通过内部倍增返回全局第 $k$ 小的数值 | 插入 $O(\log N)$  查询 $O(\log N)$ |
 
 ```c++
 // 树状数组 (Binary Indexed Tree)
@@ -507,7 +504,7 @@ struct BIT{
     }
     // 单点修改：位置 x 加上 k
     void add(int x,int k){
-        if(x<=0) return; 
+        if(x<=0) return;
         while(x<=n){
             tr[x] += k;
             x += lowbit(x);
@@ -517,31 +514,31 @@ struct BIT{
     int query(int x){
         int s=0;
         while(x>0){
-            s += tr[x]; 
+            s += tr[x];
             x -= lowbit(x);
         }
         return s;
     }
     // 查询 [x, y] 区间和
     int range(int x,int y){
-        if(y<x) return 0; 
-        x=max(1LL,x); 
+        if(y<x) return 0;
+        x=max(1LL,x);
         return query(y)-query(x-1);
     }
-    // 倍增查询全局第 k 小对应的数值（即下标）
+    // 倍增查询第 k 小的下标，要求各频次非负且 1<=k<=query(n)
     int kth(int k){
         int s=0;
         int i=1;
-        while((i<<1)<=n) i <<= 1; 
+        while((i<<1)<=n) i <<= 1;
 
         while(i>0){
-            if(s+i<=n && tr[s+i]<k){ 
+            if(s+i<=n && tr[s+i]<k){
                 k -= tr[s+i]; // 先扣除准备跳过的这一块的贡献
                 s += i;       // 再移动指针
             }
             i >>= 1;
         }
-        return s+1; 
+        return s+1;
     }
 };
 ```
@@ -554,25 +551,25 @@ struct BIT{
 
 ```c++
 int find(int l,int r){
-  if(l>=r) return 0;
-  int ret=0;
-  int mid=(l+r)/2;
-  ret += find(l,mid);
-  ret += find(mid+1,r);
-  int i=l,j=mid+1,k=0;
-  while(i<=mid && j<=r){
-    if(a[i]<=a[j]) temp[k++]=a[i++];
-    else{
-      temp[k++]=a[j++];
-      ret += mid-(i-1);
+    if(l>=r) return 0;
+    int ret=0;
+    int mid=(l+r)/2;
+    ret += find(l,mid);
+    ret += find(mid+1,r);
+    int i=l,j=mid+1,k=0;
+    while(i<=mid && j<=r){
+        if(a[i]<=a[j]) temp[k++]=a[i++];
+        else{
+            temp[k++]=a[j++];
+            ret += mid-(i-1);
+        }
     }
-  }
-  while(i<=mid) temp[k++]=a[i++];
-  while(j<=r) temp[k++]=a[j++];
-  for(int i=l,k=0;i<=r;k++,i++){
-    a[i]=temp[k];
-  }
-  return ret;
+    while(i<=mid) temp[k++]=a[i++];
+    while(j<=r) temp[k++]=a[j++];
+    for(int i=l,k=0;i<=r;k++,i++){
+        a[i]=temp[k];
+    }
+    return ret;
 }
 ```
 
@@ -582,15 +579,9 @@ int find(int l,int r){
 - **查询贡献**：对于当前的 $a[i]$，利用 `query(a[i] - 1)` 查询树状数组中**已加入且严格小于 $a[i]$ 的数字个数**。因为是从后往前扫描，这些已加入的数字下标一定比 $i$ 大，数值又比 $a[i]$ 小，所以刚好构成以 $a[i]$ 为左端点的逆序对。
 - **插入状态**：查询完后，用 `add(a[i], 1)` 将 $a[i]$ 的频次加 1，加入树状数组。
 
-*(注：如果数值较大（如 $a[i] \ge 10^9$），需要先离散化；以下代码假设数值在 $1 \sim N$ 范围内，若包含 0 或负数需统一做偏移或离散化。)*
-
-**时间复杂度**：$O(N \log M)$，其中 $N$ 为数组长度，$M$ 为数组元素的最大值（离散化后 $M = N$）
+数值范围为 $[1,M]$，值域过大或包含非正数时先离散化。复用上面的 `BIT`，倒序扫描的时间复杂度为 $O(N\log M)$，其中 $N$ 为数组长度，离散化后 $M\le N$。
 
 ```c++
-struct BIT{
-    ...
-};
-
 void solve(){
     int n=5;
     // 1-based 数组，样例数组为 {5,4,2,6,3}
@@ -615,16 +606,14 @@ void solve(){
 }
 ```
 
-
-
 ### 线段树
 
 基于分治思想，专用于解决**区间批量修改与区间查询**（如区间加/乘/覆盖、求和/最值/GCD）的数据结构。支持所有满足**结合律**的运算，在 $O(\log N)$ 时间内完成更新与查询。
 
 **常见模式、写法与复杂度**
 
-| **使用模式**           | **维护对象 / 标记**               | **修改方式**                                            | **查询方式**                                  | **时间复杂度**                     | **空间复杂度**           |
-| ---------------------- | --------------------------------- | ------------------------------------------------------- | --------------------------------------------- | ---------------------------------- | ------------------------ |
+| **使用模式** | **维护对象 / 标记** | **修改方式** | **查询方式** | **时间复杂度** | **空间复杂度** |
+| --- | --- | --- | --- | --- | --- |
 | **基础与复合区间修改** | 区间和 / 最值（加法、乘法、覆盖） | `add(1, L, R, v)`  `mul(1, L, R, v)`  `set(1, L, R, v)` | `sum(1, L, R)`  `mx(1, L, R)` / `mn(1, L, R)` | 修改 $O(\log N)$  查询 $O(\log N)$ | $O(N)$  （开 $4N$ 空间） |
 
 **基础版线段树（SegTree）：支持区间加、区间乘法、区间覆盖（Set）、区间和、区间最大值/最小值。**
@@ -633,6 +622,7 @@ void solve(){
 // 计算左子节点与右子节点下标
 #define ls(p) (p<<1)
 #define rs(p) (p<<1|1)
+#define pii pair<int,int>
 
 // 支持单点/区间的加、乘、覆盖与查询
 struct SegTree {
@@ -691,19 +681,20 @@ struct SegTree {
         tree[p].lazy_add=0;     // 清空加法标记
     }
 
-    // 应用“乘法”修改（val非负情况下）
+    // 应用“乘法”修改
     void apply_mul(int p,int val) {
+        if(val==0){
+            apply_set(p,0);
+            return;
+        }
         tree[p].sum *= val;
 
-        if(val >= 0) {
-            tree[p].mx *= val;
-            tree[p].mn *= val;// 若val是负值记得比较后再更新
-        } else {
+        if(val<0){
             swap(tree[p].mx,tree[p].mn);
             swap(tree[p].mxid,tree[p].mnid);
-            tree[p].mx *= val;
-            tree[p].mn *= val;
         }
+        tree[p].mx *= val;
+        tree[p].mn *= val;
 
         if(tree[p].has_set) {
             tree[p].lazy_set *= val;
@@ -875,7 +866,7 @@ struct SegTree {
 
 void solve() {
     // 初始数据[1..5]: {1,2,3,4,5}
-    vector<int> a={0,1,2,3,4,5}; 
+    vector<int> a={0,1,2,3,4,5};
     SegTree seg(a);
 
     seg.add(1,1,3,2); // 区间加：[3,4,5,4,5]
@@ -890,8 +881,6 @@ void solve() {
 }
 ```
 
-
-
 #### 例题
 
 ##### CF 52C Circular RMQ {#example-cf-52c}
@@ -901,7 +890,6 @@ void solve() {
 环形数组上做区间加、区间最小值查询。$l\le r$ 时是一段，$l>r$ 时拆成 $[l,n-1]$ 和 $[0,r]$，两段分别修改，查询取较小值。
 
 输入每行两个数表示查询，三个数表示修改，用 `getline` 和 `stringstream` 区分。原题从 $0$ 编号，读入后把端点加一，接上本节的 `SegTree` 即可。`mn` 返回最小值和位置，这里只取 `.first`。时间复杂度 $O(n+m\log n)$。
-
 
 ```c++
 void solve(){
@@ -962,7 +950,6 @@ void solve(){
 整棵计算树固定，叶子高度为 $0$，奇数高度做或，偶数高度做异或。节点需要记录高度，修改后沿祖先重新合并即可。这里维护的是整棵固定计算树的结果，不能把交替操作当成普通的区间结合运算。
 
 建树 $O(2^n)$，每次修改 $O(n)$。
-
 
 ```c++
 // 单点覆盖修改，逐层交替或、异或运算
@@ -1141,15 +1128,13 @@ void solve(){
     // 查询闭区间 [2,5]
     int l=2,r=5;
 
-    cout<<"[2, 5] 区间最大值: "<<st.query_max(l,r)<<"\n"; 
-    cout<<"[2, 5] 区间最小值: "<<st.query_min(l,r)<<"\n"; 
-    cout<<"[2, 5] 区间 GCD  : "<<st.query_gcd(l,r)<<"\n"; 
-    cout<<"[2, 5] 区间按位与: "<<st.query_and(l,r)<<"\n"; 
-    cout<<"[2, 5] 区间按位或: "<<st.query_or(l,r)<<"\n"; 
+    cout<<"[2, 5] 区间最大值: "<<st.query_max(l,r)<<"\n";
+    cout<<"[2, 5] 区间最小值: "<<st.query_min(l,r)<<"\n";
+    cout<<"[2, 5] 区间 GCD  : "<<st.query_gcd(l,r)<<"\n";
+    cout<<"[2, 5] 区间按位与: "<<st.query_and(l,r)<<"\n";
+    cout<<"[2, 5] 区间按位或: "<<st.query_or(l,r)<<"\n";
 }
 ```
-
-
 
 #### 例题
 
@@ -1160,7 +1145,6 @@ void solve(){
 每次给出 $l,k$，找最大的 $r\ge l$，使区间按位与不小于 $k$。固定左端点，向右扩展只会丢失二进制位，结果不会增大，因此可以二分最远合法右端点。
 
 按位前缀计数中，一位在区间内全为 $1$，区间与的这一位才是 $1$。下面沿用这种写法，预处理 $O(30n)$，每次查询 $O(30\log n)$。也可以用上面的 ST 表 `query_and` 查询区间与，将单次询问降到 $O(\log n)$。
-
 
 ```c++
 int n,q;
@@ -1217,8 +1201,7 @@ void solve(){
 struct Trans{
     vector<int> F;
     void init(const vector<int>& A){
-        // 可以适当调一下下标从0开始还是从1开始
-        for(int i=0;i<A.size();i++) F.push_back(A[i]);
+        F=A;
         sort(F.begin(),F.end());
         F.erase(unique(F.begin(),F.end()),F.end());
     }
@@ -1249,12 +1232,10 @@ struct Trans{
 };
 ```
 
-
-
 ### 单调栈
 
 1. 左进右出，大值递增栈，小值递减栈
-2. 根据题目要求判断是否加等号 
+2. 根据题目要求判断是否加等号
 
 **STL版单调栈**
 
@@ -1329,7 +1310,7 @@ vector<int> nextGreaterElement(const vector<int>& a, int n){
     vector<int> res(n + 1, -1);
     vector<int> stk(n + 1); // vector 模拟栈
     int top = 0; // top == 0 表示栈空
-    
+
     for(int i = 1; i <= n; i++){
         while(top > 0 && a[stk[top]] < a[i]){
             res[stk[top]] = a[i]; // 栈顶遇到了右边第一个比它大的 a[i]
@@ -1346,7 +1327,7 @@ vector<int> nextSmallerElement(const vector<int>& a, int n){
     vector<int> res(n + 1, -1);
     vector<int> stk(n + 1);
     int top = 0;
-    
+
     for(int i = 1; i <= n; i++){
         while(top > 0 && a[stk[top]] > a[i]){
             res[stk[top]] = a[i]; // 栈顶遇到了右边第一个比它小的 a[i]
@@ -1363,7 +1344,7 @@ vector<int> prevGreaterElement(const vector<int>& a, int n){
     vector<int> res(n + 1, -1);
     vector<int> stk(n + 1);
     int top = 0;
-    
+
     for(int i = 1; i <= n; i++){
         while(top > 0 && a[stk[top]] <= a[i]){
             top--; // 剔除无用的较小或相等元素
@@ -1380,7 +1361,7 @@ vector<int> prevSmallerElement(const vector<int>& a, int n){
     vector<int> res(n + 1, -1);
     vector<int> stk(n + 1);
     int top = 0;
-    
+
     for(int i = 1; i <= n; i++){
         while(top > 0 && a[stk[top]] >= a[i]){
             top--; // 剔除无用的较大或相等元素
@@ -1391,8 +1372,6 @@ vector<int> prevSmallerElement(const vector<int>& a, int n){
     return res;
 }
 ```
-
-
 
 ### 单调队列
 
@@ -1494,8 +1473,6 @@ vector<int> slidingWindowMax(const vector<int>& a, int n, int k){
 }
 ```
 
-
-
 ### 有序集合维护区间端点
 
 #### 例题
@@ -1513,7 +1490,6 @@ $$
 若成立，取到这两个端点的区间就不相交，而且不会是同一条区间；若不成立，所有区间都包含 $\max l_i$ 这个公共点。
 
 两个 `multiset` 分别维护左右端点。端点相等仍相交；删除用迭代器，只删掉一个重复值。每次操作 $O(\log q)$。
-
 
 ```c++
 void solve(){
@@ -1546,7 +1522,7 @@ void solve(){
 
 **栈模拟树的前后序遍历**
 
-* 前序遍历（根->孩子）
+- 前序遍历（根->孩子）
 
   **思路：**栈弹出时处理节点，然后把孩子**逆序**压入栈（保证最左边的孩子先被弹出处理）
 
@@ -1557,15 +1533,15 @@ while (!st.empty()) {
     int u = st.back();
     st.pop_back();
     preorder.push_back(u); // 处理根
-    
+
     // 逆序压入孩子（保证正序弹出）
-    for (int i=ch[u].size()-1;i>=0;--i) {
+    for (int i=(int)ch[u].size()-1;i>=0;--i) {
         st.push_back(ch[u][i]);
     }
 }
 ```
 
-* 后序遍历（孩子->根）
+- 后序遍历（孩子->根）
 
   **思路：**利用“根 -> 右 -> 左”的遍历，最后把结果**反转**，就变成了“左 -> 右 -> 根”（后序）
 
@@ -1576,16 +1552,16 @@ while (!st.empty()) {
     int u=st.back();
     st.pop_back();
     order.push_back(u); // 先记录根
-    
-    // 这里正序压入孩子即可（出栈顺序无所谓，反正最后要反转）
+
+    // 正序压栈使孩子逆序出栈，最后反转后恢复从左到右的顺序
     for (int v:ch[u]){
-        st.push_back(v); 
+        st.push_back(v);
     }
 }
 reverse(order.begin(), order.end());
 ```
 
-* 二叉树的中序遍历（左根右）
+- 二叉树的中序遍历（左根右）
 
   **思路：** 必须用一个指针 `cur` 一路向左走到底，模拟递归的压栈。
 
@@ -1600,17 +1576,15 @@ while (cur != nullptr || !st.empty()) {
         st.push(cur);
         cur = cur->left;
     }
-    
+
     // 2. 弹出最左节点，处理它
     cur = st.top(); st.pop();
     inorder.push_back(cur->val); // 处理根
-    
+
     // 3. 转向右子树（下次循环会处理右子树的左链）
     cur = cur->right;
 }
 ```
-
-
 
 ## 图论
 
@@ -1759,19 +1733,15 @@ void solve(){
 }
 ```
 
-
-
 ### 最短路
 
-| **算法类型**        | **适用场景**   | **边权限制**           | **时间复杂度**             | **核心思想**                           |
-| ------------------- | -------------- | ---------------------- | -------------------------- | -------------------------------------- |
-| **朴素 Dijkstra**   | 稠密图（单源） | 非负边权               | $O(n^2)$                   | 贪心：每次找未确定节点的最小值         |
-| **堆优化 Dijkstra** | 稀疏图（单源） | 非负边权               | $O(m \log n)$              | 贪心 + 优先队列维护极小值              |
-| **Bellman-Ford**    | 通用（单源）   | 可含负权边，可检测负环 | $O(mn)$                    | 动态规划：对所有边松弛 $n-1$ 轮        |
-| **SPFA (BF优化)**   | 稀疏图（单源） | 可含负权边，可检测负环 | 平均 $O(km)$，最坏 $O(mn)$ | 队列优化：只将距离变小的节点入队松弛   |
-| **Floyd-Warshall**  | 全图（多源）   | 可含负权边，不能有负环 | $O(n^3)$                   | 动态规划：依次以每个点作为中间节点松弛 |
-
-
+| **算法类型** | **适用场景** | **边权限制** | **时间复杂度** | **核心思想** |
+| --- | --- | --- | --- | --- |
+| **朴素 Dijkstra** | 稠密图（单源） | 非负边权 | $O(n^2)$ | 贪心：每次找未确定节点的最小值 |
+| **堆优化 Dijkstra** | 稀疏图（单源） | 非负边权 | $O(m \log n)$ | 贪心 + 优先队列维护极小值 |
+| **Bellman-Ford** | 通用（单源） | 可含负权边，可检测负环 | $O(mn)$ | 动态规划：对所有边松弛 $n-1$ 轮 |
+| **SPFA (BF优化)** | 稀疏图（单源） | 可含负权边，可检测负环 | 平均 $O(km)$，最坏 $O(mn)$ | 队列优化：只将距离变小的节点入队松弛 |
+| **Floyd-Warshall** | 全图（多源） | 可含负权边，不能有负环 | $O(n^3)$ | 动态规划：依次以每个点作为中间节点松弛 |
 
 #### Dijkstra
 
@@ -1784,33 +1754,39 @@ void solve(){
 
 ```c++
 // 朴素版 稠密图
+const int N=2e5+10,inf=1e18;
+int n;
 struct edge{int v,w;};
 vector<edge> e[N];
 int d[N],vis[N];
 void dijkstra(int s){
-  	// 初始化距离
-  	for(int i=0;i<=n;i++) d[i]=inf;
-  	d[s]=0;
-  	// 枚举次数（n-1次找到剩下n-1个点的最小距离）
-  	for(int i=1;i<n;i++){
-    	int u=0;
-    	// 枚举点（未确定最小距离的点中找距离最小的）
-    	for(int j=1;j<=n;j++){
-      		if(!vis[j]&&d[j]<d[u]) u=j;
-    	}
+    // 初始化距离和访问标记
+    for(int i=0;i<=n;i++) d[i]=inf,vis[i]=0;
+    d[s]=0;
+    // 枚举次数（n-1次找到剩下n-1个点的最小距离）
+    for(int i=1;i<n;i++){
+        int u=0;
+        // 枚举点（未确定最小距离的点中找距离最小的）
+        for(int j=1;j<=n;j++){
+            if(!vis[j]&&d[j]<d[u]) u=j;
+        }
         if(u==0 || d[u]==inf) break;// 剩余点不连通
-   		vis[u]=1;// 已经确定当前点的最小距离
-    	// 枚举邻边
-    	for(auto ed:e[u]){
-      		int v=ed.v,w=ed.w;
-      		if(d[v]>d[u]+w) d[v]=d[u]+w;
-    	}
-  	}
+        vis[u]=1;// 已经确定当前点的最小距离
+        // 枚举邻边
+        for(auto ed:e[u]){
+            int v=ed.v,w=ed.w;
+            if(d[v]>d[u]+w) d[v]=d[u]+w;
+        }
+    }
 }
+```
 
+```c++
 // 堆优化版 稀疏图
 // Dijkstra 堆优化：单源最短路，适用于非负权图
 // 原理：贪心 + 优先队列，每次取出距离最小的节点进行松弛
+const int N=2e5+10,inf=1e18;
+int n;
 struct edge{int v,w;};
 vector<edge> e[N];
 int d[N],vis[N];
@@ -1818,32 +1794,34 @@ int d[N],vis[N];
 priority_queue<pii,vector<pii>,greater<pii>> q;
 
 void dijkstra(int s){
-    for(int i=0;i<=n;i++) d[i]=inf;
- 	d[s]=0;
-  	q.push({0,s});
-    
-  	while(!q.empty()){
-    	auto t=q.top();q.pop();
-    	int u=t.second;
-      
-    	if(vis[u]) continue;
-    	vis[u]=1;
-      
-    	for(auto ed:e[u]){
-      		int v=ed.v,w=ed.w;
-      		if(d[v]>d[u]+w){
-        		d[v]=d[u]+w;
-        		q.push({d[v],v});
-      		}
-    	}
-  	}
+    for(int i=0;i<=n;i++) d[i]=inf,vis[i]=0;
+    d[s]=0;
+    q.push({0,s});
+
+    while(!q.empty()){
+        auto t=q.top();q.pop();
+        int u=t.second;
+
+        if(vis[u]) continue;
+        vis[u]=1;
+
+        for(auto ed:e[u]){
+            int v=ed.v,w=ed.w;
+            if(d[v]>d[u]+w){
+                d[v]=d[u]+w;
+                q.push({d[v],v});
+            }
+        }
+    }
 }
 ```
 
-* 稠密图边数 m 接近 $n^2$
-* 稀疏图边数 m 远小于 $n^2$
+- 稠密图边数 m 接近 $n^2$
+- 稀疏图边数 m 远小于 $n^2$
 
-如果要输出路径，可以记录前驱点，也就是父亲节点，然后进行路径回溯 
+##### 路径还原
+
+松弛成功时记录前驱 `fa[v]`。从 $n$ 沿前驱回溯，再反转得到 $1\to n$ 的路径。
 
 ```c++
 #define pii pair<int,int>
@@ -1852,11 +1830,9 @@ int n,m;
 struct p{
     int v,w;
 };
-vector<vector<p>> g;
-
 void solve(){
     cin>>n>>m;
-    g.resize(n+1,vector<p> ());
+    vector<vector<p>> g(n+1);
     for(int i=0;i<m;i++){
         int u,v,w;
         cin>>u>>v>>w;
@@ -1875,9 +1851,9 @@ void solve(){
     while(!q.empty()){
         auto [d,u]=q.top();
         q.pop();
-        
+
         if(vis[u]) continue;
-        vis[u]=1;// .
+        vis[u]=1;
 
         for(auto [v,w]:g[u]){
             if(dis[v]>dis[u]+w){
@@ -1886,13 +1862,12 @@ void solve(){
                 q.push({dis[v],v});
             }
         }
-        
     }
     if(dis[n]==1e18){
         cout<<-1<<endl;
-        return ;
+        return;
     }
-    
+
     // 路径回溯
     vector<int> path;
     for(int v=n;v!=-1;v=fa[v]){
@@ -1905,67 +1880,6 @@ void solve(){
     cout<<endl;
 }
 ```
-
-
-
-**如果要从点1到n的路径：**
-
-```c++
-int n,m;
-struct p{
-    int v,w;
-};
-vector<vector<p>> g;
-
-void solve(){
-    cin>>n>>m;
-    g.resize(n+1,vector<p> ());
-    for(int i=0;i<m;i++){
-        int u,v,w;
-        cin>>u>>v>>w;
-        if(v==u) continue;
-        g[u].push_back({v,w});
-        g[v].push_back({u,w});
-    }
-
-    priority_queue<pii,vector<pii>,greater<pii>> q;
-    vector<int> fa(n+1,-1),dis(n+1,1e18),vis(n+1,0);
-    dis[1]=0;
-    q.push({0,1});
-
-    while(!q.empty()){
-        auto [d,u]=q.top();
-        q.pop();
-        
-        if(vis[u]) continue;
-        vis[u]=1;// .
-
-        for(auto [v,w]:g[u]){
-            if(dis[v]>dis[u]+w){
-                dis[v]=dis[u]+w;
-                fa[v]=u;
-                q.push({dis[v],v});
-            }
-        }
-        
-    }
-    if(dis[n]==1e18){
-        cout<<-1<<endl;
-        return ;
-    }
-    vector<int> path;
-    for(int v=n;v!=-1;v=fa[v]){
-        path.push_back(v);
-    }
-    reverse(path.begin(),path.end());
-    for(auto x:path){
-        cout<<x<<" ";
-    }
-    cout<<endl;
-}
-```
-
-
 
 #### 虚拟点压缩稠密边
 
@@ -2103,7 +2017,6 @@ void solve(){
 
 当路径费用包含“减去最大值、加上最小值”这类项时，可以先想能否改写为有限次特殊操作，再把使用情况加入状态。时间复杂度 $O((n+m)\log n)$。
 
-
 ```c++
 int n,m;
 struct Edge{
@@ -2229,7 +2142,7 @@ void solve(){
 
 加上 `if(d[i][k]<1e18 && d[k][j]<1e18)` 判断：防止负权边错误更新两个不可达的点
 
-时间复杂度为 $O(n^3)$ 
+时间复杂度为 $O(n^3)$
 
 ```c++
 // 初始化
@@ -2246,7 +2159,7 @@ for(int k=1;k<=n;k++){// 先枚举每一个中间点
     for(int i=1;i<=n;i++){
         for(int j=1;j<=n;j++){
             if(d[i][k]<1e18 && d[k][j]<1e18){
-           		d[i][j]=min(d[i][j],d[i][k]+d[k][j]);     
+                d[i][j]=min(d[i][j],d[i][k]+d[k][j]);
             }
         }
     }
@@ -2355,7 +2268,6 @@ void solve(){
 
 答案按加入顺序倒着存回原位置。时间复杂度 $O(n^3)$。
 
-
 ```c++
 void solve(){
     int n;
@@ -2403,11 +2315,11 @@ void solve(){
 
 **不能在负环图上求最短路，可以检测负环**
 
-每一轮对每一条边进行松弛操作，当某一轮不再有松弛操作出现时停止，这里轮次 k 指的是最多经过 k 条边两点之间的最短距离，显然最多只有 n-1 轮（没有负环情况下）
+每轮扫描所有边并原地松弛。某轮没有更新就提前结束。起点无法到达负环时，至多 $n-1$ 轮即可求出最短路。
 
 **推广：可以判断某个点出发能不能到达负环**
 
-没有负环，松弛操作轮数必然 <=n - 1 ，如果发现从点  A 出发，第 n 轮时松弛操作依然存在，说明从 A 出发能够到达负环
+第 $n$ 轮仍能松弛，说明起点能到达负环。
 
 时间复杂度为 $O(m\times n)$
 
@@ -2428,7 +2340,7 @@ void bellman_ford(int n,int s){
             if(d[u]!=1e18 && d[v]>d[u]+w){
                 d[v]=d[u]+w;
                 flag=1;
-            } 
+            }
         }
         if(!flag) break;
     }
@@ -2447,15 +2359,13 @@ void bellman_ford(int n,int s){
 }
 ```
 
-
-
 #### SPFA
 
 **Bellman-Ford算法的优化版：**只有上一轮松驰过的节点、距离变小的节点才有可能引起下一轮松弛操作，用一个队列维护刚刚哪些节点的距离变小了即可
 
 用cnt数组检测从一个起点能不能走到负环，cnt数组表示路径上的边数
 
-**时间复杂度为 $O(nm)$** 
+**时间复杂度为 $O(nm)$**
 
 **如果想判断整张图有没有负环，需要设置虚拟源点，**到其他所有点的边权为 0 ，判定条件改为 `cnt[v]>=n+1`
 
@@ -2467,7 +2377,7 @@ vector<vector<Edge>> g;
 
 void spfa(int n,int s){
     vector<int> d(n+1,1e18);
-    vector<int> vis(n+1,0);// 记录是否在队列里面 
+    vector<int> vis(n+1,0);// 记录是否在队列里面
     vector<int> cnt(n+1,0);// 记录路径上的边数
     queue<int> q;
 
@@ -2504,8 +2414,6 @@ void spfa(int n,int s){
     cout<<endl;
 }
 ```
-
-
 
 #### 差分约束
 
@@ -2645,9 +2553,11 @@ vector<int> topo;
 // 时间复杂度：O(n+m)
 // 若图中存在环，返回 false
 bool topo_sort(){
+    topo.clear();
+    vector<int> deg(in,in+n+1);
     queue<int> q;
     for(int i=1;i<=n;i++){
-        if(in[i]==0){
+        if(deg[i]==0){
             q.push(i);
         }
     }
@@ -2656,7 +2566,7 @@ bool topo_sort(){
         q.pop();
         topo.push_back(u);
         for(int v:g[u]){
-            if(--in[v]==0){
+            if(--deg[v]==0){
                 q.push(v);
             }
         }
@@ -2666,6 +2576,10 @@ bool topo_sort(){
 void solve(){
     cin>>n>>m;
 
+    for(int i=1;i<=n;i++){
+        g[i].clear();
+        in[i]=0;
+    }
     for(int i=1;i<=m;i++){
         int u,v;
         cin>>u>>v;
@@ -2682,7 +2596,6 @@ void solve(){
     cout<<endl;
 }
 ```
-
 
 #### DAG 路径计数
 
@@ -2791,7 +2704,6 @@ void solve(){
 
 老鼠最终一定绕着环走，所以每个环至少放一个陷阱，取环上最便宜的点即可。先剥叶，再沿出边遍历剩余的各个环，累加最小费用。时间复杂度 $O(n)$。
 
-
 ```c++
 void solve(){
     int n;
@@ -2885,17 +2797,17 @@ void solve(){
 
 #### 基本概念
 
-* **强连通：** 有向图中，两个点 $u,v$ 互相可达，即 $u$ 能走到 $v$，$v$ 也能走到 $u$。
-* **强连通分量（SCC）：** 极大的强连通子图，内部任意两点都互相可达，再加入其他点就不满足这个条件。每个点恰好属于一个 SCC，单个点也可以构成 SCC。
-* **缩点：** 把每个 SCC 合并为一个点，只保留不同 SCC 之间的有向边。缩点后一定是有向无环图（DAG）：如果多个 SCC 之间形成环，它们就能互相到达，应当属于同一个 SCC。因此可以在缩点后的图上做拓扑排序、DAG DP 等。
+- **强连通：** 有向图中，两个点 $u,v$ 互相可达，即 $u$ 能走到 $v$，$v$ 也能走到 $u$。
+- **强连通分量（SCC）：** 极大的强连通子图，内部任意两点都互相可达，再加入其他点就不满足这个条件。每个点恰好属于一个 SCC，单个点也可以构成 SCC。
+- **缩点：** 把每个 SCC 合并为一个点，只保留不同 SCC 之间的有向边。缩点后一定是有向无环图（DAG）：如果多个 SCC 之间形成环，它们就能互相到达，应当属于同一个 SCC。因此可以在缩点后的图上做拓扑排序、DAG DP 等。
 
 #### 算法原理
 
 Tarjan 在一次 DFS 中维护时间戳和一个栈：
 
-* `dfn[u]`：第一次访问 $u$ 的时间戳，`dfn[u]==0` 表示还没访问。
-* `low[u]`：从 $u$ 出发，沿 DFS 树边向下，再至多经过一条指向栈内节点的边，能到达的最小 `dfn`，也包括 $u$ 自己。
-* `s`：保存已访问但还没有分配 SCC 编号的节点。DFS 返回时不一定出栈，所以它与函数递归调用栈不同。
+- `dfn[u]`：第一次访问 $u$ 的时间戳，`dfn[u]==0` 表示还没访问。
+- `low[u]`：从 $u$ 出发，沿 DFS 树边向下，再至多经过一条指向栈内节点的边，能到达的最小 `dfn`，也包括 $u$ 自己。
+- `s`：保存已访问但还没有分配 SCC 编号的节点。DFS 返回时不一定出栈，所以它与函数递归调用栈不同。
 
 遍历边 $u\to v$ 时，如果 $v$ 没访问过，先递归，再用 `low[v]` 更新 `low[u]`；如果 $v$ 已访问且仍在栈内，用 `dfn[v]` 更新 `low[u]`。已经分配 SCC 编号的点不参与更新。
 
@@ -2987,11 +2899,10 @@ void solve(){
 }
 ```
 
-* `build_dag` 保留重边，`in` 也按重边条数统计；拓扑排序时遍历 `dag` 的每条边并减少对应入度即可。如果题目要求统计不同后继的数量，需要另行去重。
-* 在缩点后的图上做拓扑排序时，遍历 `1~scnt`，邻接表使用 `dag`。
-* 以上是单组数据写法。多测时清空上一组用到的 `g、dag、nodes`，将 `dfn、low、scc、sz、in` 置零，重置 `t、scnt` 并清空栈。
-* 递归深度最坏为 $O(n)$，长链图需要留意运行环境的栈空间。
-
+- `build_dag` 保留重边，`in` 也按重边条数统计；拓扑排序时遍历 `dag` 的每条边并减少对应入度即可。如果题目要求统计不同后继的数量，需要另行去重。
+- 在缩点后的图上做拓扑排序时，遍历 `1~scnt`，邻接表使用 `dag`。
+- 以上是单组数据写法。多测时清空上一组用到的 `g、dag、nodes`，将 `dfn、low、scc、sz、in` 置零，重置 `t、scnt` 并清空栈。
+- 递归深度最坏为 $O(n)$，长链图需要留意运行环境的栈空间。
 
 下面两个例题接上本节的 `tarjan`、全局数组和 `build_dag`，各自替换 `solve()`。均为单组数据，多测先按上面的说明清空。
 
@@ -3004,7 +2915,6 @@ void solve(){
 检查站只能保护能从站点出发再返回的点，也就是同一个强连通分量。每个 SCC 选一个费用最低的点，费用相加；若有多个最低费用的点，各分量选择独立，方案数相乘。
 
 即使最低费用为零，也只选一个，以满足最少站数。时间复杂度 $O(n+m)$。
-
 
 ```c++
 void solve(){
@@ -3044,7 +2954,6 @@ void solve(){
 
 从 $s$ 所在分量直接连向这些源点就能做到，因为 DAG 中任意点都能从某个源点到达。答案就是这些源点的数量，不需要额外搜索“哪些点已经可达”。时间复杂度 $O(n+m)$。
 
-
 ```c++
 void solve(){
     int n,m,start;
@@ -3070,9 +2979,9 @@ void solve(){
 
 用双端队列维护队列的单调性：
 
-* **边权为 $0$ 的边**：节点 $v$ 的距离与当前节点 $u$ **完全相同**，说明它的优先级最高！我们直接将 $v$ 插到**队头**（`push_front`）。
+- **边权为 $0$ 的边**：节点 $v$ 的距离与当前节点 $u$ **完全相同**，说明它的优先级最高！我们直接将 $v$ 插到**队头**（`push_front`）。
 
-* **边权为 $1$ 的边**：节点 $v$ 的距离等于 $dist[u] + 1$，按照普通 BFS 规则，插到**队尾**（`push_back`）。
+- **边权为 $1$ 的边**：节点 $v$ 的距离等于 $dist[u] + 1$，按照普通 BFS 规则，插到**队尾**（`push_back`）。
 
 时间复杂度为 $O(M+N)$
 
@@ -3087,20 +2996,20 @@ vector<int> d;
 void bfs01(int s){
     d.assign(n+1,1e18);
     deque<int> dq;
-    
+
     d[s]=0;
     dq.push_back(s);
-    
+
     while(!dq.empty()){
         int u=dq.front();
         dq.pop_front();
-        
+
         for(auto &e:g[u]){
             int v=e.v;
             int w=e.w;
             if(d[v]>d[u]+w){
                 d[v]=d[u]+w;
-                
+
                 if(w==0){
                     dq.push_front(v);
                 }
@@ -3114,7 +3023,7 @@ void bfs01(int s){
 void solve(){
     cin>>n>>m;
     g.assign(n+1,{});
-    
+
     for(int i=0;i<m;i++){
         int u,v,w;
         cin>>u>>v>>w;
@@ -3131,8 +3040,6 @@ void solve(){
 }
 ```
 
-
-
 #### 例题
 
 ##### CF 1063B Labyrinth {#example-cf-1063b}
@@ -3144,7 +3051,6 @@ void solve(){
 把向左的边设为 $1$，其余方向设为 $0$，01BFS 求出最少左移次数 $L$，再由位移算出 $R$，检查两边上限即可。
 
 这是把两个限制降为一个最短路状态的例子，关键是先找到 $R-L$ 固定的关系。时间复杂度 $O(nm)$；不能像普通 BFS 一样在第一次入队时就把距离锁死。
-
 
 ```c++
 int dx[4]={0,0,-1,1};
@@ -3406,18 +3312,15 @@ void solve(){
 }
 ```
 
-
-
-### 树的直径 
+### 树的直径
 
 **法一：树形 dp 求树的直径**
 
-以任意节点为根（通常设 1 号为根）。对于节点 $u$：
+以任意节点为根（通常设 1 号为根）。这里约定 $n>1$ 时直径的两个端点不同，单点树的直径为 $0$。
 
-- 定义 $d_1[u]$ 为以 $u$ 为根的子树中，从 $u$ 出发向下的**最长路径**。
-- 定义 $d_2[u]$ 为以 $u$ 为根的子树中，从 $u$ 出发向下的**次长路径**（不能与最长路径走同一条分支）。
-- 经过节点 $u$ 的最长简单路径长度为 $d_1[u] + d_2[u]$。
-- **遍历整棵树，所有节点的 $(d_1[u] + d_2[u])$ 中的最大值即为树的直径。**
+- $d_1[u]$ 和 $d_2[u]$ 维护从 $u$ 向下、来自不同子树的最长和次长分支。初值均为 $0$，表示这一侧可以停在 $u$。
+- 每条分支都用自身长度更新答案。如果最长分支为正，再用 $d_1[u]+d_2[u]$ 更新答案。这样全负权时会得到权值最大的边。
+- `dfs(u,fa)` 返回可向父节点延伸的最长分支长度 $d_1[u]$，`get_d()` 返回整棵树的直径。
 
 ```c++
 struct Edge{
@@ -3429,11 +3332,12 @@ int ans;
 int dfs(int u,int fa){
     int d1=0;
     int d2=0;
-    
+
     for(auto &e:g[u]){
         int v=e.v;
         if(v==fa) continue;
         int d=dfs(v,u)+e.w;
+        ans=max(ans,d);
         if(d>d1){
             d2=d1;
             d1=d;
@@ -3442,11 +3346,12 @@ int dfs(int u,int fa){
             d2=d;
         }
     }
-    ans=max(ans,d1+d2);
+    if(d1>0) ans=max(ans,d1+d2);
     return d1;
 }
 int get_d(){
-    ans=0;
+    if(n==1) return 0;
+    ans=LLONG_MIN;
     dfs(1,0);
     return ans;
 }
@@ -3454,7 +3359,7 @@ int get_d(){
 
 **法二：两次 DFS 求树的直径**
 
-只适用于**边权非负**的情况，如果有负边权，需要考虑树形 dp，但是两次 DFS 更有利于还原路径 
+只适用于**边权非负**的情况，如果有负边权，需要考虑树形 dp，但是两次 DFS 更有利于还原路径
 
 1. 从任意节点出发找到最远节点 $A$（$A$ 即为直径的一个端点）
 2. 从 $A$ 出发再次搜索找到最远节点 $B$，$A$ 到 $B$ 的路径即为树的直径
@@ -3481,7 +3386,7 @@ void dfs(int u,int fa,int d){
     }
 }
 
-void get_d(){
+int get_d(){
     // 第一次dfs：从1号点出发，找到最远点A
     mxd=-1;
     dfs(1,0,0);
@@ -3492,8 +3397,6 @@ void get_d(){
     return mxd;
 }
 ```
-
-
 
 ### 树的重心
 
@@ -3551,8 +3454,6 @@ void get_center(){
 }
 ```
 
-
-
 ### LCA
 
 时间复杂度为 $O((M+N)\log N)$
@@ -3566,50 +3467,51 @@ int fa[N][21];// 开大一点
 // 预处理深度和fa
 // fa[u][k]=fa[fa[u][k-1]][k-1]
 void dfs(int u,int fat){
-  dep[u]=dep[fat]+1;
-  fa[u][0]=fat;
-  for(int i=1;i<=20;i++){
-    fa[u][i]=fa[fa[u][i-1]][i-1];
-  }
-  for(int v:g[u]){
-    if(v==fat) continue;
-    dfs(v,u);
-  }
+    dep[u]=dep[fat]+1;
+    fa[u][0]=fat;
+    for(int i=1;i<=20;i++){
+        fa[u][i]=fa[fa[u][i-1]][i-1];
+    }
+    for(int v:g[u]){
+        if(v==fat) continue;
+        dfs(v,u);
+    }
 }
 int lca(int u,int v){
-  // 让u是深的
-  if(dep[u]<dep[v]) swap(u,v);
-  // 提升u的深度
-  for(int i=20;i>=0;i--){
-    if(dep[fa[u][i]]>=dep[v]){
-      u=fa[u][i];
+    // 让u是深的
+    if(dep[u]<dep[v]) swap(u,v);
+    // 提升u的深度
+    for(int i=20;i>=0;i--){
+        if(dep[fa[u][i]]>=dep[v]){
+            u=fa[u][i];
+        }
     }
-  }
-  if(u==v) return u;
-  for(int i=20;i>=0;i--){
-    if(fa[u][i]!=fa[v][i]){
-      u=fa[u][i];
-      v=fa[v][i];
+    if(u==v) return u;
+    for(int i=20;i>=0;i--){
+        if(fa[u][i]!=fa[v][i]){
+            u=fa[u][i];
+            v=fa[v][i];
+        }
     }
-  }
-  // 父节点即为lca
-  return fa[u][0];
+    // 父节点即为lca
+    return fa[u][0];
 }
 void solve(){
-  cin>>n>>m>>s;
-  for(int i=0;i<n-1;i++){
-    int a,b;
-    cin>>a>>b;
-    g[a].push_back(b);
-    g[b].push_back(a);
-  }
-  dep[0]=-1;// 根节点的父节点设为0，避免数组越界
-  dfs(s,0);
-  while(m--){
-    int a,b;
-    cin>>a>>b;
-    cout<<lca(a,b)<<endl;
-  }
+    cin>>n>>m>>s;
+    for(int i=1;i<=n;i++) g[i].clear();
+    for(int i=0;i<n-1;i++){
+        int a,b;
+        cin>>a>>b;
+        g[a].push_back(b);
+        g[b].push_back(a);
+    }
+    dep[0]=-1;// 根节点的父节点设为0，避免数组越界
+    dfs(s,0);
+    while(m--){
+        int a,b;
+        cin>>a>>b;
+        cout<<lca(a,b)<<endl;
+    }
 }
 ```
 
@@ -3664,10 +3566,10 @@ void solve(){
 
 时间复杂度为 $O((M+N)\log N)$
 
-| **概念**     | **点差分中的 diff[u]**              | **边差分中的 diff[u]**                                       |
-| ------------ | ----------------------------------- | ------------------------------------------------------------ |
+| **概念** | **点差分中的 diff[u]** | **边差分中的 diff[u]** |
+| --- | --- | --- |
 | **代表对象** | 代表 **节点 $u$ 本身** 的点权修改量 | 代表 **节点 $u$ 与其父节点 `fa[u]` 之间的那条边** 的边权修改量 |
-| **最终答案** | `val[u]` 就是节点 $u$ 的最终点权    | `val[u]` 就是边 $(u, \text{fa}[u])$ 的最终边权               |
+| **最终答案** | `val[u]` 就是节点 $u$ 的最终点权 | `val[u]` 就是边 $(u, \text{fa}[u])$ 的最终边权 |
 
 ```c++
 int n,m;
@@ -3679,7 +3581,7 @@ vector<int> val;// 每个节点最终权值
 
 // dfs预处理深度与倍增lca数组
 void dfs_lca(int u,int pa,int d){
-	dep[u]=d;
+    dep[u]=d;
     fa[u][0]=pa;
     for(int i=1;i<20;i++){
         fa[u][i]=fa[fa[u][i-1]][i-1];
@@ -3712,7 +3614,7 @@ int get_lca(int u,int v){
 void add_node(int u,int v,int x){
     int lca=get_lca(u,v);
     int p=fa[lca][0];
-    
+
     diff[u] += x;
     diff[v] += x;
     diff[lca] -= x;
@@ -3738,38 +3640,36 @@ void dfs_sum(int u,int p){
 }
 void solve(){
     cin>>n>>m;
-    
-    g.resize(n+1);
+
+    g.assign(n+1,{});
     dep.resize(n+1);
     fa.assign(n+1,vector<int>(20,0));
     diff.assign(n+1,0);
     val.assign(n+1,0);
-    
+
     for(int i=0;i<n-1;i++){
         int u,v;
         cin>>u>>v;
         g[u].push_back(v);
         g[v].push_back(u);
     }
-    
+
     dfs_lca(1,0,1);
-    
+
     while(m--){
         int u,v,x;
         cin>>u>>v>>x;
         add_node(u,v,x);
     }
-    
+
     dfs_sum(1,0);
     for(int i=1;i<=n;i++){
         cout<<val[i]<<" ";
     }
-    // 在需要输出边权时，只需遍历2~n的 val[i] 即可（val[i]对应点i与其父节点连接的那条边
+    // 边差分输出 val[2..n]，val[i] 对应点 i 与父节点之间的边
     cout<<endl;
 }
 ```
-
-
 
 #### 子树修改与子树外修改
 
@@ -3786,7 +3686,6 @@ void solve(){
 设子节点为 $v$，两侧大小为 $sz_v$ 和 $n-sz_v$。子树大就记 `diff[v]+=i`；子树外大就记 `all+=i,diff[v]-=i`。最后把根到每个点的标记累加，再加 `all`。
 
 下面用父亲先于儿子的遍历序列，倒序求子树大小，正序累加标记，避免长链上的递归栈。时间复杂度 $O(n)$。
-
 
 ```c++
 void solve(){
@@ -3830,8 +3729,8 @@ void solve(){
 
 #### 二分图染色法判定
 
-* 二分图不存在奇环
-* 非连通图是二分图，当且仅当每一个连通分量都是二分图
+- 二分图不存在奇环
+- 非连通图是二分图，当且仅当每一个连通分量都是二分图
 
 ```c++
 const int N=2e5+10;
@@ -3854,12 +3753,16 @@ void solve(){
     int n,m;
     cin>>n>>m;
 
+    for(int i=1;i<=n;i++){
+        g[i].clear();
+        color[i]=0;
+    }
     for(int i=1;i<=m;i++){
         int u,v;
         cin>>u>>v;
         g[u].push_back(v);
         g[v].push_back(u);
-    }g
+    }
     bool flag=true;
     for(int i=1;i<=n;i++){
         if(color[i]==0){// 处理非连通图
@@ -3873,8 +3776,6 @@ void solve(){
     else cout<<"NO"<<endl;
 }
 ```
-
-
 
 #### 寻找奇环
 
@@ -3961,8 +3862,6 @@ void solve(){
 1. 长度 len 是奇数
 2. 路径上第 1、3、5…… len 奇数条边是非匹配边，第 2、4、6…… len-1 偶数条边是匹配边。
 
-
-
 **二分图的一组匹配 $S$ 是最大匹配，当且仅当该图中不存在 $S$ 的增广路。**
 
 **匈牙利算法**
@@ -4006,7 +3905,7 @@ void solve(){
     int n,m,e;
     cin>>n>>m>>e;
     g.assign(n+1,vector<int>());
-    
+
     for(int i=0;i<e;i++){
         int u,v;
         cin>>u>>v;
@@ -4026,8 +3925,6 @@ void solve(){
 }
 
 ```
-
-
 
 ## 字符串
 
@@ -4087,6 +3984,7 @@ struct Trie{
     // 1.插入字符串
     void insert(const string& s){
         int u=0;
+        cnt[u]++;
         for(char ch:s){
             int c=ch-'a';
             if(!tree[u][c]){
@@ -4101,11 +3999,11 @@ struct Trie{
         endcnt[u]++;
     }
 
-    // 2.查询s的前缀包含了多少已经插入的字符串 
+    // 2.查询s的前缀包含了多少已经插入的字符串
     // 即：沿着s的路径走，累加沿途所有的endcnt[u]
     int query_prefix(const string& s){
         int u=0;
-        int sum_endcnt=0;
+        int sum_endcnt=endcnt[u];
         for(char ch:s){
             int c=ch-'a';
             if(!tree[u][c]) break;
@@ -4115,7 +4013,7 @@ struct Trie{
         return sum_endcnt;
     }
 
-    // 3.查询以s为前缀的字符串有多少个
+    // 3.查询以 s 为前缀的字符串个数，空前缀匹配所有字符串
     int query_pre(const string& s){
         int u=0;
         for(char ch:s){
@@ -4140,7 +4038,8 @@ struct Trie{
     // 5.删除一个字符串
     void delet(const string& s){
         int u=0;
-        if(query_cnt(s)==0) return ;
+        if(query_cnt(s)==0) return;
+        cnt[u]--;
         for(char ch:s){
             int c=ch-'a';
             u=tree[u][c];
@@ -4184,7 +4083,7 @@ void solve(){
 
     trie.delet("app");
     cout<<trie.query_cnt("app")<<endl;  // 输出 1 (删掉一个后剩余的 app 数量)
-    
+
 }
 ```
 
@@ -4199,7 +4098,6 @@ void solve(){
 [题目链接](https://www.luogu.com.cn/problem/P2580)
 
 名字必须完整匹配，走到一个已有前缀还不够。先用 `query_cnt` 判断是否在名单中，再记录这个结尾节点是否被点过名，区分 `WRONG`、`OK`、`REPEAT`。总时间为全部名字长度之和。
-
 
 ```c++
 void solve(){
@@ -4239,7 +4137,6 @@ void solve(){
 
 字符串允许重复，不同位置的相同串互相比较时，答案就是整个串长。总时间 $O(\sum|s_i|)$。
 
-
 ```c++
 void solve(){
     trie.init();
@@ -4264,9 +4161,9 @@ void solve(){
 
 #### 01字典树
 
-时间复杂度： 
+时间复杂度：
 
-- 单次插入 / 删除 / 查询：O(BITS)  
+- 单次插入 / 删除 / 查询：O(BITS)
 - 处理 N 个数：O(N * BITS)
 
 ```c++
@@ -4327,7 +4224,7 @@ struct Trie01{
         endcnt[u]--;
     }
 
-    // 3.查询与 x 异或【最大】所对应的数值本身
+    // 3.查询与 x 异或最大时对应的数值，要求树非空
     int query_max(int x){
         int u=0,res=0;
         for(int i=BITS-1;i>=0;i--){
@@ -4344,7 +4241,7 @@ struct Trie01{
         return res;
     }
 
-    // 4.查询与 x 异或【最小】所对应的数值本身
+    // 4.查询与 x 异或最小时对应的数值，要求树非空
     int query_min(int x){
         int u=0,res=0;
         for(int i=BITS-1;i>=0;i--){
@@ -4392,8 +4289,6 @@ struct Trie01{
     }
 }trie;
 ```
-
-
 
 ### 字符串哈希
 
@@ -4841,7 +4736,6 @@ $$
 
 当 $x+i>d$，剩余每项都等于 $d$，直接乘剩余月份。原题只需模拟到这里，时间复杂度 $O(\min(k,d+1))$：
 
-
 ```c++
 void solve(){
     int x,y,k;
@@ -4932,7 +4826,9 @@ $$
 
 ### 最大公约数
 
-时间复杂度为 $O(log(\min{(a,b)}))$
+两个正整数的 gcd 用欧几里得算法，时间复杂度为 $O(1+\log\min(a,b))$。
+
+**递归写法**
 
 ```c++
 int gcd(int a,int b){
@@ -4941,9 +4837,11 @@ int gcd(int a,int b){
 }
 ```
 
+**迭代写法**
+
 ```c++
 int gcd(int a,int b){
-	while(b){
+    while(b){
         int temp=b;
         b=a%b;
         a=temp;
@@ -4954,8 +4852,11 @@ int gcd(int a,int b){
 
 ### 最小公倍数
 
+这里的 `a,b` 为非负整数，结果需能放进整数类型。
+
 ```c++
 int lcm(int a,int b){
+    if(a==0 || b==0) return 0;
     return a/gcd(a,b)*b;
 }
 ```
@@ -4973,7 +4874,6 @@ int lcm(int a,int b){
 统一价格 $k$ 必须满足 $b_i\mid k\mid a_i b_i$。设 $l=\operatorname{lcm}(b_i)$、$g=\gcd(a_i b_i)$，存在统一价格当且仅当 $l\mid g$，满足时直接选 $k=l$。
 
 一段已经不合法，再加入元素只会增加限制，不可能重新合法。因此从左到右尽量延长，失败时从当前元素另开一段。时间复杂度 $O(n\log A)$。原题范围下，中间的 lcm 乘积不超过 $10^{17}$；更大范围要在求 lcm 前检查溢出。
-
 
 ```c++
 int gcd(int a,int b){
@@ -5010,14 +4910,16 @@ void solve(){
 
 ### 快速幂与乘法逆元
 
-计算  $a^b mod MOD$
+计算 $a^b\bmod MOD$，要求 $b\ge0$、$MOD>0$。
 
 ```c++
 int qpow(int a,int b){
-    int ret=1;
+    a%=MOD;
+    if(a<0) a+=MOD;
+    int ret=1%MOD;
     while(b){
-        if(b&1) ret = ret*a%MOD;
-        a=a*a%MOD;
+        if(b&1) ret = (__int128)ret*a%MOD;
+        a=(__int128)a*a%MOD;
         b >>= 1;
     }
     return ret;
@@ -5027,23 +4929,24 @@ int inv(int x){
 }
 ```
 
-$\frac{a}{b} \bmod m \equiv a \cdot b^{m-2} \pmod{m}$
+当 $m$ 为质数且 $b\not\equiv 0\pmod m$ 时，$\frac{a}{b} \bmod m \equiv a \cdot b^{m-2} \pmod{m}$。
 
-调用：`a*inv(b)%MOD`
+调用：`(__int128)a*inv(b)%MOD`
 
 ### 埃氏筛法
 
-时间复杂度为 $O(n \log \log n)$ 
+时间复杂度为 $O(n \log \log n)$
 
 ```c++
 // 筛出 [1,n] 的所有质数
 vector<int> primes;
-vector<int> is_prime;// 1表示质数，0表示合数
+vector<int> is_prime;// 1 表示质数，0 表示非质数
 
 void sieve(int n){
     is_prime.assign(n+1,1);
     primes.clear();
-    is_prime[0]=is_prime[1]=0;
+    is_prime[0]=0;
+    if(n>=1) is_prime[1]=0;
     for(int i=2;i<=n;i++){
         if(is_prime[i]){
             primes.push_back(i);
@@ -5058,8 +4961,6 @@ void sieve(int n){
 ```
 
 这个合法上界不要开太大
-
-
 
 ### 质因数分解
 
@@ -5106,49 +5007,54 @@ void solve(){
 
 ### 取模运算
 
+先用 `norm_mod` 把操作数归一化到 $[0,MOD)$。
+
 ```c++
 const int MOD = 1e9 + 7;
 // (a + b) % MOD
 int add(int a, int b) {
-  int ret = a + b;
-  if (ret >= MOD) ret -= MOD;
-  return ret;
+    int ret = a + b;
+    if (ret >= MOD) ret -= MOD;
+    return ret;
 }
 // (a - b) % MOD
 int sub(int a, int b) {
-  int ret = a - b;
-  if (ret < 0) ret += MOD;
-  return ret;
+    int ret = a - b;
+    if (ret < 0) ret += MOD;
+    return ret;
 }
 // (a * b) % MOD
 int mul(int a, int b) {
-  return 1LL * a * b % MOD;
-}
-// (a / b) % MOD = a * inv(b) % MOD
-int div_mod(int a, int b) {
-  return mul(a, inv(b));
+    return 1LL * a * b % MOD;
 }
 // 将任意整数 x 转为 [0, MOD-1] 范围
-int norm(int x) {
-  return (x % MOD + MOD) % MOD;
+int norm_mod(int x) {
+    return (x % MOD + MOD) % MOD;
 }
 ```
 
+除法复用前面的 `inv`，要求 `MOD` 为质数且归一化后的 `b` 非零。
 
+```c++
+int div_mod(int a,int b){
+    return mul(a,inv(b));
+}
+```
 
 ### 浮点数二分
 
 ```c++
-// 浮点数二分求平方根
-// 公式：x 的平方根满足 mid^2 <= x < (mid+eps)^2
+// 浮点数二分求平方根，要求 x 为有限非负数
 double sqrt_binary(double x) {
-  double l = 0, r = x;
-  for (int i = 0; i < 100; i++) { // 固定迭代次数，保证精度
-    double mid = (l + r) / 2;
-    if (mid * mid < x) l = mid;  // mid^2 < x，答案在 [mid, r]
-    else r = mid;         // mid^2 >= x，答案在 [l, mid]
-  }
-  return l;
+    if(x==0) return 0;
+    // 用 x 的二进制指数确定与平方根数量级接近的上界
+    double l = 0, r = ldexp(1.0,ilogb(x)/2+1);
+    for (int i = 0; i < 100; i++) {
+        double mid = (l + r) / 2;
+        if (mid < x / mid) l = mid;
+        else r = mid;
+    }
+    return l;
 }
 ```
 
@@ -5189,7 +5095,7 @@ void solve(){
 适用于定义在整数区间上的凸/凹函数。以**求最小值**为例（求最大值改符号）。
 
 ```c++
-// 整数三分 
+// 整数三分
 // 单谷函数（先减后增，求谷底）
 double f(int x){
     return (x-5)*(x-5)+10;
@@ -5216,11 +5122,9 @@ void solve(){
 }
 ```
 
-
-
 ### 组合数
 
-**一：小数据 / 无模数 / 精确值**
+#### 一：小数据 / 无模数 / 精确值
 
 （$n \le 62$）
 
@@ -5242,7 +5146,7 @@ ull C1(ull n,ull m){
 }
 ```
 
-**二：大数据 + 静态模质数**
+#### 二：大数据 + 静态模质数
 
 （$n, m \le 10^6$，$P$ 为大质数如 $10^9+7$ 或 $998244353$）
 
@@ -5282,7 +5186,7 @@ int C(int n,int m){
 }
 ```
 
-**三：超大数据 + 模小质数**
+#### 三：超大数据 + 模小质数
 
 （$n, m \le 10^{18}$，$P \le 10^5$ 且 $P$ 为质数）
 
@@ -5290,7 +5194,7 @@ int C(int n,int m){
 
   $$\binom{n}{m} \equiv \binom{n \bmod P}{m \bmod P} \times \binom{\lfloor n/P \rfloor}{\lfloor m/P \rfloor} \pmod P$$
 
-- **时间复杂度**：预处理 $O(P)$，单次查询 $O(\log_P n)$。
+- **时间复杂度**：无需预处理。逐位计算组合数，每位最坏 $O(P)$，单次查询 $O(P(1+\log_P(n+1)))$。
 
 ```c++
 #define int long long
@@ -5317,16 +5221,17 @@ int C(int n,int m,int p){
 }
 
 int lucas(int n,int m,int p){
+    if(m<0 || m>n) return 0;
     if(m==0)return 1;
     return C(n%p,m%p,p)*lucas(n/p,m/p,p)%p;
 }
 ```
 
-**四：中等数据 + 动态模数/非质数**
+#### 四：中等数据 + 动态模数/非质数
 
 （$n, m \le 5000$）
 
-- **应用场景**：模数不固定，或者模数不为质数（无法使用逆元）。
+- **应用场景**：模数为任意正整数。
 - **时间复杂度**：预处理 $O(N^2)$，单次查询 $O(1)$。
 - **核心技巧**：杨辉三角递推 $\binom{n}{m} = \binom{n-1}{m-1} + \binom{n-1}{m}$。
 
@@ -5338,9 +5243,9 @@ int C[N][N];
 
 void init(int mod){
     for(int i=0;i<N;i++){
-        C[i][0]=1;
+        C[i][0]=1%mod;
         for(int j=1;j<=i;j++){
-            C[i][j]=(C[i-1][j-1]+C[i-1][j])%mod;
+            C[i][j]=((__int128)C[i-1][j-1]+C[i-1][j])%mod;
         }
     }
 }
@@ -5350,10 +5255,8 @@ void init(int mod){
 
 - **$N \le 62$ 无模数** $\rightarrow$ **一**（直接计算 $O(M)$）
 - **$N \le 10^6$ 模大质数** $\rightarrow$ **二**（阶乘逆元预处理 $O(N) + O(1)$，**最常用**）
-- **$N \le 10^{18}$ 模小质数** $\rightarrow$ **三**（Lucas 定理 $O(\log_P N)$）
+- **$N \le 10^{18}$ 模小质数** $\rightarrow$ **三**（逐位计算的 Lucas 定理）
 - **$N \le 5000$ 模任意数** $\rightarrow$ **四**（杨辉三角递推 $O(N^2)$）
-
-
 
 ### 总方案减去冲突方案
 
@@ -5370,7 +5273,6 @@ $$
 $$
 
 两条不同组合不可能同时共用两个人，所以没有重复减。若允许重复的男女组合，就要补回同时共用两端的部分，不能直接套这个式子。时间复杂度 $O(a+b+k)$。
-
 
 ```c++
 void solve(){
@@ -5558,16 +5460,16 @@ int iturn(IPoint a,IPoint b,IPoint c){
 
 bool ionseg(IPoint p,IPoint a,IPoint b){
     return iturn(a,b,p)==0 &&
-           min(a.x,b.x)<=p.x && p.x<=max(a.x,b.x) &&
-           min(a.y,b.y)<=p.y && p.y<=max(a.y,b.y);
+    min(a.x,b.x)<=p.x && p.x<=max(a.x,b.x) &&
+    min(a.y,b.y)<=p.y && p.y<=max(a.y,b.y);
 }
 
 bool isegcross(IPoint a,IPoint b,IPoint c,IPoint d){
     // 包含端点接触、共线重叠，允许线段退化为点
     if(ionseg(a,c,d) || ionseg(b,c,d) ||
-       ionseg(c,a,b) || ionseg(d,a,b)) return true;
+        ionseg(c,a,b) || ionseg(d,a,b)) return true;
     return iturn(a,b,c)*iturn(a,b,d)<0 &&
-           iturn(c,d,a)*iturn(c,d,b)<0;
+    iturn(c,d,a)*iturn(c,d,b)<0;
 }
 ```
 
@@ -5643,7 +5545,7 @@ $$
 B=\sum_{i=0}^{n-1}\gcd(|x_{i+1}-x_i|,|y_{i+1}-y_i|)
 $$
 
-下标按 $n$ 取模。若已经用叉积求得两倍面积 $S_2$，则内部格点数为：
+下标按 $n$ 取模。令 $S_2$ 为两倍有向面积的绝对值，则内部格点数为：
 
 $$
 I=\frac{S_2-B+2}{2}
@@ -5814,8 +5716,7 @@ $$
 
 记录系数 $(a,b,c)$，方程为 $2ax+2by=c$。同除 gcd 并统一第一个非零方向系数为正，得到直线的唯一整数表示。方向叉积非零时相交；为零时只有规范化系数完全相同才重合。
 
-**只判断存不存在交点，不必真的求坐标。** 坐标在 $[-10^9,10^9]$ 时，这里的平方差和方向乘积能放进 64 位；更大范围改用 128 位中间量。单组时间复杂度 $O(\log C)$。
-
+这里用系数判断是否相交，无需求交点坐标。坐标在 $[-10^9,10^9]$ 时，平方差和方向乘积能放进 64 位，更大范围改用 128 位中间量。单组时间复杂度 $O(\log C)$。
 
 ```c++
 void get(int x1,int y1,int x2,int y2,int &a,int &b,int &c){
@@ -5915,7 +5816,7 @@ bool onseg(Point p,Point a,Point b){
 bool segcross(Point a,Point b,Point c,Point d){
     // 闭线段相交：端点接触、共线重叠也返回true
     if(onseg(a,c,d) || onseg(b,c,d) ||
-       onseg(c,a,b) || onseg(d,a,b)) return true;
+        onseg(c,a,b) || onseg(d,a,b)) return true;
     int c1=sgn(cross(b-a,c-a));
     int c2=sgn(cross(b-a,d-a));
     int c3=sgn(cross(d-c,a-c));
@@ -5934,7 +5835,7 @@ ld disseg(Point p,Point a,Point b){
 ld segdist(Point a,Point b,Point c,Point d){
     if(segcross(a,b,c,d)) return 0;
     return min({disseg(a,c,d),disseg(b,c,d),
-                disseg(c,a,b),disseg(d,a,b)});
+        disseg(c,a,b),disseg(d,a,b)});
 }
 ```
 
@@ -6218,7 +6119,6 @@ $$
 
 时间复杂度 $O(n\log U)$，$U$ 为上述上界。题目 $t_i,l_i,w_i,k\le10^9$，上界和周期可以放进 64 位；累加产量时用 128 位。
 
-
 ```c++
 struct p{
     int t,l,w;
@@ -6264,7 +6164,6 @@ void solve(){
 检查时重建个数、价值两组前缀和，每个区间 $O(1)$ 求值。二分到 $\max w_i+1$，包含所有矿石都不选的情况。**总检验值可能超过 64 位，累加和乘法使用 `__int128`。** 答案不超过 $S$，因为全部不选得到的差就是 $S$。
 
 时间复杂度 $O((n+m)\log(\max w_i+1))$。
-
 
 ```c++
 int n,m,S;
@@ -6325,7 +6224,6 @@ $$
 
 映射后一定回到操作前的串，继续倒推，最后在初始串中查询。遇到“不断复制、展开，但只问少数位置”，可以先考虑追踪来源，不实际构造。时间复杂度 $O(n+c+qc)$。
 
-
 ```c++
 void solve(){
     int n,c,q;
@@ -6365,7 +6263,6 @@ void solve(){
 状态只需要记录位置 `u` 和剩余值 `rem`，当前最多选 `rem/u`。最后一项不用枚举，检查余数能否被 $n$ 整除即可。这里需要输出全部方案，不能把到达相同状态的不同前缀直接记忆化跳过。
 
 若搜索访问 $S$ 个状态、输出 $K$ 个方案，时间复杂度为 $O(S+nK)$。
-
 
 ```c++
 int n,k;
@@ -6524,8 +6421,6 @@ void solve(){
 
 加入前血量非负，撤销的最小值不大于当前药水，所以一次撤销一定能恢复合法。时间复杂度 $O(n\log n)$。
 
-
-
 ##### CF 1249D2 删除覆盖超限的区间 {#example-cf-1249d2}
 
 [原题](https://codeforces.com/contest/1249/problem/D2)
@@ -6535,7 +6430,6 @@ void solve(){
 按左端点扫描，用 `set<pair<int,int>>` 存仍覆盖当前位置的区间，二元组为 `(右端点,编号)`。先移走已经结束的区间，再加入当前区间。数量超过 $k$ 时，删除右端点最大的一条。
 
 此时至少要删一条；这些区间都覆盖当前位置，往后只有右端点影响覆盖范围，删掉延伸最远的一条，给后面留下的覆盖压力最小。**已经结束**是 `r<当前左端点`，闭区间在端点相等时仍有重叠。
-
 
 ```c++
 struct p{
@@ -6593,7 +6487,6 @@ void solve(){
 
 翻转 $x$ 后，区间和减少 $2x$。每次取改善最多的数，已满足的区间限制也不会变坏。左右涉及的数互不相交，分别计算；因为不比较空前缀，左边不用处理 $a_1$。
 
-
 ```c++
 void solve(){
     int n,m;
@@ -6648,7 +6541,6 @@ void solve(){
 
 端点相等仍冲突，所以移除条件是 `r<l`。若 $c\ge k$，答案为零。时间复杂度 $O(n\log n)$。
 
-
 ```c++
 const int MOD=998244353;
 void solve(){
@@ -6686,7 +6578,6 @@ void solve(){
 对于连续三项，$|x-y|+|y-z|\ge|x-z|$，等号恰好在 $y$ 位于 $x,z$ 之间时成立。因此单调段的中间项可以删除，严格的峰谷不能跨过。先合并相邻相同值，再保留首尾和所有转折点。
 
 先去重能让转折方向明确，也单独处理了全相等时只留一个数的情况。时间复杂度 $O(n)$。
-
 
 ```c++
 void solve(){
@@ -6995,7 +6886,6 @@ void solve(){
 
 休息转移到 `(i+1,0)` 并加一；今天有比赛且昨天未比赛，转移到 `(i+1,1)`；健身同理。三者取最小，初始 `dfs(1,0)`，`i>n` 返回零。可以连续休息。时间复杂度 $O(n)$。
 
-
 ```c++
 const int N=110;
 int dp[N][3];
@@ -7039,7 +6929,6 @@ void solve(){
 
 时间复杂度 $O(n^2)$，适合 $n\le2000$。规模变大时用[反悔贪心](#example-cf-1526c2)，这个 DP 也能帮助理解为什么要给后面留下更多血量。
 
-
 ```c++
 void solve(){
     int n;
@@ -7081,7 +6970,6 @@ dp_u=\min\left(c_u,\sum_{v\text{ 是材料}}dp_v\right).
 $$
 
 免费药水的购买成本直接置零。没有配方时只能购买，不能把空材料集合误当成免费合成。下面从材料向成品连边，等所有材料处理完才计算成品，时间复杂度 $O(n+M)$，$M$ 为材料总数。
-
 
 ```c++
 void solve(){
@@ -7137,7 +7025,6 @@ void solve(){
 
 时间复杂度从四维状态的上界 $O(n^4)$ 降到 $O(n^3)$。不可达状态设为负无穷，起点为 `dp[2][1][1]=g[1][1]`。
 
-
 ```c++
 void solve(){
     int n;
@@ -7159,7 +7046,7 @@ void solve(){
                 int y2=k-x2;
                 if(y2<1 || y2>n) continue;
                 int best=max({dp[k-1][x1][x2],dp[k-1][x1-1][x2],
-                              dp[k-1][x1][x2-1],dp[k-1][x1-1][x2-1]});
+                    dp[k-1][x1][x2-1],dp[k-1][x1-1][x2-1]});
                 if(best==neg) continue;
                 int cur=g[x1][y1];
                 if(x1!=x2) cur += g[x2][y2];
@@ -7182,7 +7069,6 @@ void solve(){
 每个单词最多用一次，后一个首字母等于前一个尾字母，求单词链最大长度。只记末尾单词不够，还必须知道哪些单词已经用过。
 
 `memo(mask,last)` 表示已使用集合为 `mask`、末尾是 `last` 时，还能接出的最大额外长度。枚举没选且能接上的单词，加上长度后转移。每个单词都试作起点，时间复杂度 $O(n^2 2^n)$，适用于单词数很小的情况。
-
 
 ```c++
 const int N=17;
@@ -7248,7 +7134,6 @@ $$
 转移区间的左右端点都单调右移，用单调队列维护窗口内的最大 `dp`。每轮加入 $i-l$，移除小于 $i-r$ 的下标，不可达状态保持负无穷。
 
 最后答案取 $[n-r+1,n]$ 中可达状态的最大值，这些位置下一步能跳出边界。不能直接对所有 `dp` 取最大，因为不能提前停下。时间复杂度 $O(n)$。
-
 
 ```c++
 vector<int> a;
@@ -7333,63 +7218,83 @@ void solve(){
 
 ### 背包
 
+每件物品输入体积 `v[i]` 和价值 `w[i]`，体积为正。01 背包每件物品最多选一次，完全背包可以重复选。
+
+**01 背包二维**
+
 ```c++
-// 01背包二维
-int w[N],v[N];
-int dp[N][N];
 void solve(){
-  cin>>n>>m;
-  for(int i=1;i<=n;i++) cin>>v[i]>>w[i];
-  for(int i=1;i<=n;i++){
-    for(int j=0;j<=m;j++){
-      if(v[i]<=j){
-        dp[i][j]=max(dp[i-1][j],dp[i-1][j-v[i]]+w[i]);
-      }
-      else dp[i][j]=dp[i-1][j];
+    int n,m;
+    cin>>n>>m;
+    vector<int> v(n+1),w(n+1);
+    vector<vector<int>> dp(n+1,vector<int>(m+1,0));
+    for(int i=1;i<=n;i++) cin>>v[i]>>w[i];
+    for(int i=1;i<=n;i++){
+        for(int j=0;j<=m;j++){
+            if(v[i]<=j){
+                dp[i][j]=max(dp[i-1][j],dp[i-1][j-v[i]]+w[i]);
+            }
+            else dp[i][j]=dp[i-1][j];
+        }
     }
-  }
-  cout<<dp[n][m]<<endl;
+    cout<<dp[n][m]<<endl;
 }
-// 01背包一维
-int dp[N];
-int v[N],w[N];
+```
+
+**01 背包一维**
+
+```c++
 void solve(){
-  cin>>n>>m;
-  for(int i=1;i<=n;i++) cin>>v[i]>>w[i];
-  for(int i=1;i<=n;i++){
-    for(int j=m;j>=v[i];j--){
-      dp[j]=max(dp[j],dp[j-v[i]]+w[i]);
+    int n,m;
+    cin>>n>>m;
+    vector<int> v(n+1),w(n+1),dp(m+1,0);
+    for(int i=1;i<=n;i++) cin>>v[i]>>w[i];
+    for(int i=1;i<=n;i++){
+        for(int j=m;j>=v[i];j--){
+            dp[j]=max(dp[j],dp[j-v[i]]+w[i]);
+        }
     }
-  }
-  cout<<dp[m]<<endl;
+    cout<<dp[m]<<endl;
 }
-// 完全背包二维
+```
+
+**完全背包二维**
+
+```c++
 void solve(){
-  cin>>n>>m;
-  for(int i=1;i<=n;i++) cin>>v[i]>>w[i];
-  for(int i=1;i<=n;i++){
-    for(int j=0;j<=m;j++){
-      if(v[i]>j){
-        dp[i][j]=dp[i-1][j];
-      }
-      else{
-        dp[i][j]=max(dp[i-1][j],dp[i][j-v[i]]+w[i]);
-      }
+    int n,m;
+    cin>>n>>m;
+    vector<int> v(n+1),w(n+1);
+    vector<vector<int>> dp(n+1,vector<int>(m+1,0));
+    for(int i=1;i<=n;i++) cin>>v[i]>>w[i];
+    for(int i=1;i<=n;i++){
+        for(int j=0;j<=m;j++){
+            if(v[i]>j){
+                dp[i][j]=dp[i-1][j];
+            }
+            else{
+                dp[i][j]=max(dp[i-1][j],dp[i][j-v[i]]+w[i]);
+            }
+        }
     }
-  }
-  cout<<dp[n][m]<<endl;
+    cout<<dp[n][m]<<endl;
 }
-// 完全背包一维
-int dp[N],v[N],w[N];
+```
+
+**完全背包一维**
+
+```c++
 void solve(){
-  cin>>n>>m;
-  for(int i=1;i<=n;i++) cin>>v[i]>>w[i];
-  for(int i=1;i<=n;i++){
-    for(int j=v[i];j<=m;j++){
-      dp[j]=max(dp[j],dp[j-v[i]]+w[i]);
+    int n,m;
+    cin>>n>>m;
+    vector<int> v(n+1),w(n+1),dp(m+1,0);
+    for(int i=1;i<=n;i++) cin>>v[i]>>w[i];
+    for(int i=1;i<=n;i++){
+        for(int j=v[i];j<=m;j++){
+            dp[j]=max(dp[j],dp[j-v[i]]+w[i]);
+        }
     }
-  }
-  cout<<dp[m]<<endl;
+    cout<<dp[m]<<endl;
 }
 ```
 
@@ -7406,7 +7311,6 @@ void solve(){
 每道菜最多点一次，求总价恰好为 $m$ 的方案数。沿用记忆化写法，`memo(u,sum)` 表示从第 $u$ 道菜开始、已花 `sum` 时的方案数，分别考虑选与不选。
 
 价格为正，`sum==m` 时后面只能全部不选，返回一。也可以令 `dp[0]=1`，每道菜倒序执行 `dp[j]+=dp[j-a[i]]`。时间复杂度 $O(nm)$。
-
 
 ```c++
 const int N=110;
@@ -7446,7 +7350,6 @@ void solve(){
 每个子集和它的补集对应同一种划分，最后除二。这里算的是整数方案数；若题目要求取模，不能把取模后的结果直接除二，可以乘二的逆元，或固定某个元素在哪一边避免重复计数。
 
 `memo(i,rem)` 表示用 $1\sim i$ 凑出 `rem` 的方案数，转移为不选和选 $i$。时间复杂度 $O(n\cdot tar)$。
-
 
 ```c++
 const int N=40;
@@ -7492,7 +7395,6 @@ $$
 
 原来的记忆化会沿着每次减一的分支产生 $O(n)$ 深度，$n\le10^5$ 时改为递推更稳。时间复杂度 $O(n\sqrt n)$。
 
-
 ```c++
 void solve(){
     int n;
@@ -7519,43 +7421,44 @@ void solve(){
 | 严格下降 | 降序 | `lower_bound(...,greater<int>())`，第一个小于等于当前值 |
 | 不上升 | 降序 | `upper_bound(...,greater<int>())`，第一个小于当前值 |
 
+**二分优化 $O(n\log n)$**
+
 ```c++
-// 二分优化
-signed main(){
-  int n;
-  cin>>n;
-  vector<int> a(n+1);
-  vector<int> q;
-  for(int i=1;i<=n;i++) cin>>a[i];
-  q.push_back(a[1]);
-  for(int i=2;i<=n;i++){
-    if(a[i]>q.back()) q.push_back(a[i]);
-    else{
-      int pos=lower_bound(q.begin(),q.end(),a[i])-q.begin();
-      q[pos]=a[i];
+void solve(){
+    int n;
+    cin>>n;
+    vector<int> a(n+1);
+    vector<int> q;
+    for(int i=1;i<=n;i++) cin>>a[i];
+    for(int i=1;i<=n;i++){
+        if(q.empty() || a[i]>q.back()) q.push_back(a[i]);
+        else{
+            int pos=lower_bound(q.begin(),q.end(),a[i])-q.begin();
+            q[pos]=a[i];
+        }
     }
-  }
-  cout<<q.size()<<endl;
+    cout<<q.size()<<endl;
 }
-// 朴素做法
-int dp[N];// 以i结尾的上升子序列长度的最大值
-signed main(){
-  cin>>n;
-  for(int i=1;i<=n;i++) cin>>a[i];
-  // 枚举每一个可能的结尾，看一下前面能够与他组成上升序列的长度的最大值是多少
-  // 看一下例子 7 8 9 3 4 5 6 7 10
-  // 上面例子就可以看出首先要初始化为1，然后枚举前面的每一个位置，取最长
-  for(int i=1;i<=n;i++){
-    dp[i]=1;
-    for(int j=1;j<=i-1;j++){
-      if(a[i]>a[j]) dp[i]=max(dp[i],dp[j]+1);
+```
+
+**朴素做法 $O(n^2)$**
+
+```c++
+void solve(){
+    int n;
+    cin>>n;
+    vector<int> a(n+1),dp(n+1);
+    for(int i=1;i<=n;i++) cin>>a[i];
+    // dp[i] 是以 a[i] 结尾的最长严格上升子序列长度
+    for(int i=1;i<=n;i++){
+        dp[i]=1;
+        for(int j=1;j<=i-1;j++){
+            if(a[i]>a[j]) dp[i]=max(dp[i],dp[j]+1);
+        }
     }
-  }
-  int ans=0;
-  // 最后一个位置不一定是最大的，显然的例子是前面所有数都比最后一个数字大，需要枚举
-  for(int i=1;i<=n;i++) ans=max(ans,dp[i]);
-  cout<<ans<<endl;
-  return 0;
+    int ans=0;
+    for(int i=1;i<=n;i++) ans=max(ans,dp[i]);
+    cout<<ans<<endl;
 }
 ```
 
@@ -7590,23 +7493,23 @@ void solve(){
 ### 最长公共子序列
 
 ```c++
-int dp[N][N];// 表示在a中的第i个位置和b中的第j个位置的最长公共子序列长度
-signed main(){
-  int n,m;
-  cin>>n>>m;
-  string a,b;
-  cin>>a>>b;
-  a=" "+a;
-  b=" "+b;
-  for(int i=1;i<=n;i++){
-    for(int j=1;j<=m;j++){
-      // 相等就取的是前一个状态+1
-      if(a[i]==b[j]) dp[i][j]=dp[i-1][j-1]+1;
-      // 不相等就要看是继承上方单元格还是左边的单元格，取最大的，也就是分别对应最长上升子序列包含ai不包含bj和包含bj不包含ai
-      else dp[i][j]=max(dp[i-1][j],dp[i][j-1]);
+void solve(){
+    int n,m;
+    cin>>n>>m;
+    string a,b;
+    cin>>a>>b;
+    a=" "+a;
+    b=" "+b;
+    vector<vector<int>> dp(n+1,vector<int>(m+1,0));// a[1..i] 与 b[1..j] 的 LCS 长度
+    for(int i=1;i<=n;i++){
+        for(int j=1;j<=m;j++){
+            // 相等就取的是前一个状态+1
+            if(a[i]==b[j]) dp[i][j]=dp[i-1][j-1]+1;
+            // 末尾字符不等，分别跳过 a[i] 或 b[j]，取较大值
+            else dp[i][j]=max(dp[i-1][j],dp[i][j-1]);
+        }
     }
-  }
-  cout<<dp[n][m]<<endl;
+    cout<<dp[n][m]<<endl;
 }
 ```
 
@@ -7655,42 +7558,40 @@ mt19937 rng(chrono::steady_clock::now().time_since_epoch().count());
 // 生成 [l, r] 范围内的随机整数
 // 公式：uniform_int_distribution<int>(l, r)(rng)
 int randint(int l, int r) {
-  return uniform_int_distribution<int>(l, r)(rng);
+    return uniform_int_distribution<int>(l, r)(rng);
 }
-// 生成 [l, r] 范围内的随机浮点数（double）
+// 生成 [l,r) 范围内的随机浮点数
 // 公式：uniform_real_distribution<double>(l, r)(rng)
 double randdouble(double l, double r) {
-  return uniform_real_distribution<double>(l, r)(rng);
+    return uniform_real_distribution<double>(l, r)(rng);
 }
 // 生成 0 或 1 的随机布尔值
 bool randbool() {
-  return randint(0, 1);
+    return randint(0, 1);
 }
 // 随机打乱数组（使用 shuffle，比 random_shuffle 更安全）
 // 原理：Fisher-Yates 洗牌算法
 template<typename T>
 void shuffle(vector<T>& a) {
-  shuffle(a.begin(), a.end(), rng);
+    shuffle(a.begin(), a.end(), rng);
 }
 // 从数组中随机选择一个元素
 template<typename T>
 T randchoice(const vector<T>& a) {
-  return a[randint(0, a.size() - 1)];
+    return a[randint(0, a.size() - 1)];
 }
 // 生成随机排列（1~n 的排列）
 vector<int> randperm(int n) {
-  vector<int> res(n);
-  for (int i = 0; i < n; i++) res[i] = i + 1;
-  shuffle(res);
-  return res;
+    vector<int> res(n);
+    for (int i = 0; i < n; i++) res[i] = i + 1;
+    shuffle(res);
+    return res;
 }
 ```
 
-
-
 ### STL
 
-**基础容器：queue/priority_queue/stack/deque**
+#### 基础容器
 
 1. `queue` 队列
     - `size()`
@@ -7722,57 +7623,34 @@ vector<int> randperm(int n) {
     - `begin()/end()`
     - `[]`
 
-------
+#### 有序关联容器
 
-**有序关联容器：set/map/multiset/multimap**
-
-基于平衡二叉树（红黑树），动态维护有序序列
+常见实现用红黑树维护键的顺序。
 
 - `size()`
 - `empty()`
 - `clear()`
 - `begin()/end()`
-- `++, --` 返回前驱和后继，时间复杂度 O (logn)
-
+- `++` 移到后继，`--` 移到前驱
 1. `set/multiset`
-
     - `insert()` 插入一个数
-
     - `find()` 查找一个数
-
     - `count()` 返回某一个数的个数
-
     - `erase()`
-
         1. 输入是一个数 x，删除所有 x，复杂度 `O(k + logn)`
-
         2. 输入一个迭代器，删除这个迭代器
-
-          
-
     - `lower_bound(x)` 返回大于等于 x 的最小的数的迭代器
-
     - `upper_bound(x)` 返回大于 x 的最小的数的迭代器
-
 2. `map/multimap`
-
     - `insert()` 插入的数是一个 pair
-
     - `erase()` 输入键或迭代器；按键删除返回删除数量，按迭代器删除返回后继迭代器
-
     - `find()`
-
     - `[]` 注意 multimap 不支持此操作，时间复杂度是 O (logn)
-
     - `lower_bound()/upper_bound()`
 
-3. 无序关联容器：`unordered_set, unordered_map, unordered_multiset, unordered_multimap`
+#### 无序关联容器
 
-    - 和上面类似，增删改查的时间复杂度是 O (1)
-
-    - 不支持 `lower_bound()/upper_bound()`，迭代器的 `++`、`--`
-
-------
+`unordered_set`、`unordered_map` 及对应的 `multi` 容器使用哈希表，单元素查找和插入平均 $O(1)$。迭代器用 `++` 前进，容器没有按键顺序查找的 `lower_bound()/upper_bound()`。
 
 #### map 边遍历边修改
 
@@ -7815,11 +7693,9 @@ for(auto it=mp.begin();it!=mp.end();){
 
 不能先 `mp.erase(it)` 再 `++it`，因为 `it` 已经失效。范围 `for` 中即使 `x,y` 是副本，删除当前键后继续下一轮也会递增失效的隐藏迭代器。`unordered_map` 的插入还可能触发 rehash，使所有迭代器失效，不能直接套用 `map` 的插入结论，参见[无序关联容器规则](https://eel.is/c++draft/unord.req#general-9)。
 
-------
+#### bitset 位集
 
-**bitset 位集**
-
-```cpp
+```c++
 bitset<100005> s;
 ```
 
@@ -7831,67 +7707,57 @@ bitset<100005> s;
 - `reset()` 把所有位置成 0
 - `flip()` 等价于 `~`
 - `flip(k)` 把第 k 位取反
-- 支持位运算：`-, &, |, ^, ~, >>, <<, ==, !=`
+- 支持 `&`、`|`、`^`、`~`、`>>`、`<<`，也可用 `==`、`!=` 比较
 
-------
-
-**其他 STL 库：vector/pair/string**
+#### vector、pair 与 string
 
 1. `vector` 变长数组（倍增的思想）
-
     - `size()` 返回元素个数
     - `empty()` 返回是否为空
     - `clear()` 清空
     - `front()/back()`
     - `push_back()/pop_back()`
     - `begin()/end()`
-    - `[]` 下标访问   
-
+    - `[]` 下标访问
 2. `pair<int, int>`
-
     - `first` 第一个元素
     - `second` 第二个元素
     - 支持比较运算，以`first`为第一关键字，以`second`为第二关键字（字典序）
-
 3. `string` 字符串
-
     - `size()/length()` 返回字符串长度
     - `empty()`
     - `clear()`
     - `substr(起始下标, 子串长度)` 返回子串
     - `c_str()` 返回字符串所在字符数组的起始地址
 
-**array/tuple**
-
-**array**
+#### array
 
 所有元素都是一个类型，支持下标访问
 
-```cpp
+```c++
 // 初始化和赋值
-array<int, 3> arr1 = {1, 2, 3};
-array<int, 3> arr2 = {1};
-arr2 = arr1;
+array<int,3> arr1={1,2,3};
+array<int,3> arr2={1};
+arr2=arr1;
 // 元素访问
-arr[0] = 10;
-// 迭代器
-// 这里auto写全是 vector<int>::iterator
-for(auto it = arr.begin(); it != arr.end(); ++it)
-for(int& x : arr)  
+arr1[0]=10;
+// 迭代器和范围 for
+for(auto it=arr1.begin();it!=arr1.end();++it) cout<<*it<<" ";
+for(int& x:arr1) x++;
 // 大小
-size_t sz = arr.size();
+size_t sz=arr1.size();
 // 排序
-sort(arr.begin(), arr.end());
+sort(arr1.begin(),arr1.end());
 // 所有元素设置为同一个值
-fill(arr.begin(), arr.end(), 0);
-arr.fill(42);
+fill(arr1.begin(),arr1.end(),0);
+arr1.fill(42);
 ```
 
-**tuple**
+#### tuple
 
 三个变量类型可以不同
 
-```cpp
+```c++
 // 创建和初始化
 tuple<int, double, string> t1(1, 2.3, "hello");
 auto t2 = make_tuple(4, 5.6, "world");
@@ -7904,30 +7770,27 @@ string s = get<2>(t1);
 auto [a,b,c] = t1;
 ```
 
-
-
 ### 内置函数
 
 ```c++
 #define all(x) (x).begin(), (x).end()
 ```
 
-| **函数**             | **标准写法**                                    | **核心用途 / 注意事项**                                      |
-| -------------------- | ----------------------------------------------- | ------------------------------------------------------------ |
-| `unique`             | `a.erase(unique(all(a)), a.end());`             | 离散化去重，使用前必须先 `sort`                              |
-| `accumulate`         | `accumulate(all(a), 0LL);`                      | 区间求和，算 `long long` 务必写 `0LL`                        |
-| `nth_element`        | `nth_element(a.begin(), a.begin()+k, a.end());` | 求区间第 $k$ 大，完毕后 `a[k]` 为正确值，复杂度 $O(N)$       |
-| `iota`               | `iota(all(a), 1);`                              | 递增填充，常用于并查集初始化 `fa[i]=i`                       |
-| `fill`               | `fill(all(a), val);`                            | 区间赋任意值                                                 |
-| `reverse`            | `reverse(all(a));`                              | 翻转容器/字符串                                              |
-| `__builtin_popcount` | `__builtin_popcount(x)`                         | 求二进制中 `1` 的个数（`long long` 用 `__builtin_popcountll`） |
-| `__builtin_clz`      | `31 - __builtin_clz(x)`                         | 求 $\lfloor\log_2 x\rfloor$                                  |
-| `to_string` / `stoi` | `to_string(num)` / `stoi(s)`                    | 数字与字符串双向极速转换                                     |
-| `string::find`       | `if (s.find(sub) != string::npos)`      (-1)    | 判断 `s` 是否包含子串 `sub`                                  |
-| `clamp`              | `val = clamp(val, low, high);`                  | 限幅函数，防坐标越界                                         |
-| `hypot`              | `hypot(dx, dy);`                                | 计算 $\sqrt{dx^2 + dy^2}$，防中间平方溢出                    |
-| `next_permutation`   | `next_permutation(all(a))`                      | 生成下一个字典序排列，用前需先升序排序                       |
-|                      |                                                 |                                                              |
+| **函数** | **标准写法** | **核心用途 / 注意事项** |
+| --- | --- | --- |
+| `unique` | `a.erase(unique(all(a)),a.end());` | 去掉相邻重复元素，全局去重时先排序 |
+| `accumulate` | `accumulate(all(a), 0LL);` | 区间求和，算 `long long` 务必写 `0LL` |
+| `nth_element` | `nth_element(a.begin(), a.begin()+k-1, a.end(), greater<>());` | 第 $k$ 大的值为 `a[k-1]`，其中 $1\le k\le N$，平均 $O(N)$ |
+| `iota` | `iota(all(fa),0);` | 从下标 0 开始递增填充，可初始化 `fa[i]=i` |
+| `fill` | `fill(all(a), val);` | 区间赋任意值 |
+| `reverse` | `reverse(all(a));` | 翻转容器/字符串 |
+| `__builtin_popcount` | `__builtin_popcount(x)` | 求二进制中 `1` 的个数（`long long` 用 `__builtin_popcountll`） |
+| `__builtin_clz` | `31 - __builtin_clz(x)` | 求 $\lfloor\log_2 x\rfloor$ |
+| `to_string` / `stoi` | `to_string(num)` / `stoi(s)` | 数字与字符串双向极速转换 |
+| `string::find` | `if(s.find(sub)!=string::npos)` | 判断 `s` 是否包含子串 `sub` |
+| `clamp` | `val = clamp(val, low, high);` | 限幅函数，防坐标越界 |
+| `hypot` | `hypot(dx, dy);` | 计算 $\sqrt{dx^2 + dy^2}$，防中间平方溢出 |
+| `next_permutation` | `next_permutation(all(a))` | 生成下一个字典序排列，枚举全部排列时从升序开始 |
 
 - **自然对数 $\ln(x)$（以 $e$ 为底）：**
 
@@ -7941,21 +7804,19 @@ auto [a,b,c] = t1;
 
   使用 `std::log2(x)` （C++11 及以上支持）
 
-
-
- **$\lfloor \log_2(x) \rfloor$ 的三种常用求法**
+ **$\lfloor \log_2(x) \rfloor$ 的三种常用求法（要求 $x\ge 1$）**
 
 ```c++
 // 1
 inline int get_log2_safe(int x){
     int k=0;
-    while((1<<(k+1))<=x)k++;
+    for(;x>1;x>>=1) k++;
     return k;
 }
 
-// 2（需 x >= 1）
+// 2
 inline int get_log2_clz(int x){
-    return 31-__builtin_clz(x);
+    return 63-__builtin_clzll(x);
 }
 
 // 3
@@ -7967,6 +7828,7 @@ inline int get_log2_lg(int x){
 **常用内置函数适用情况与依赖说明**
 
 - **`__builtin_clz(x)`**：仅限 GCC/Clang，计算 32 位整数前导零个数。用 `31 - __builtin_clz(x)` 在 $O(1)$ 时间内求 $\lfloor \log_2(x) \rfloor$。传入 $x = 0$ 会触发未定义行为（程序崩溃/异常）。
+- **`__builtin_clzll(x)`**：输入为 64 位整数时，用 `63 - __builtin_clzll(x)`，同样要求 $x>0$。
 - **`__lg(x)`**：仅限 GCC，直接返回 $\lfloor \log_2(x) \rfloor$（MSVC 或部分 Clang 环境不支持）。
 - **`__gcd(a, b)` 与 `gcd(a, b)`**：`__gcd` 仅限 GCC/Clang（属于 GNU 拓展，非标准库）；`gcd` 需要 **C++17** 标准（位于 `<numeric>`）。
 
@@ -7990,7 +7852,7 @@ int read(){
 ```c++
 #include<bits/stdc++.h>
 using namespace std;
-#define int long long 
+#define int long long
 #define endl '\n' // 交互题注释掉这一行，使用标准 endl 刷新输出
 #define pii pair<int,int>
 
@@ -7999,7 +7861,7 @@ const int N=2e5+10;
 int a[N];
 
 void solve(){
-    
+
 }
 
 signed main(){
@@ -8011,8 +7873,8 @@ signed main(){
 }
 ```
 
-* 外面开 里面分配
-* `resize` 只能调整大小，不能清空原来数据 
+- 外面开 里面分配
+- `resize` 只能调整大小，不能清空原来数据
 
 ```c++
 diff.assign(n + 2, vector<int>(m + 2, 0));
@@ -8100,11 +7962,11 @@ cout<<round(-1.5)<<endl; // -2，中点向远离 0 的方向取整
 
 ### int128
 
-| **类型**    | **位数** | **范围（近似值）**       | **范围（精确值）**      |
-| ----------- | -------- | ------------------------ | ----------------------- |
-| `int`       | 32-bit   | $\pm 2 \times 10^9$      | $[-2^{31}, 2^{31}-1]$   |
-| `long long` | 64-bit   | $\pm 9 \times 10^{18}$   | $[-2^{63}, 2^{63}-1]$   |
-| `__int128`  | 128-bit  | $\pm 1.7 \times 10^{38}$ | $[-2^{127}, 2^{127}-1]$ |
+| **类型** | **位数** | **范围（近似值）** | **范围（精确值）** |
+| --- | --- | --- | --- |
+| `int` | 32-bit | $\pm 2 \times 10^9$ | $[-2^{31}, 2^{31}-1]$ |
+| `long long` | 64-bit | $\pm 9 \times 10^{18}$ | $[-2^{63}, 2^{63}-1]$ |
+| `__int128` | 128-bit | $\pm 1.7 \times 10^{38}$ | $[-2^{127}, 2^{127}-1]$ |
 
 ```c++
 #include <iostream>
@@ -8121,56 +7983,51 @@ namespace my128 {
         return x > 0 ? x : -x;
     }
 
-    // 修复后的输入重载
+    // 读入范围内的十进制整数
     istream &operator>>(istream &it, int128 &j) {
         string s;
         if (!(it >> s)) return it; // 读取字符串
-        
+
         int128 ans = 0;
         bool f = false;
         int i = 0;
-        
+
         if (s[0] == '-') {
             f = true;
             i = 1;
         } else if (s[0] == '+') {
             i = 1;
         }
-        
+
         for (; i < s.size(); ++i) {
             if (s[i] >= '0' && s[i] <= '9') {
-                ans = ans * 10 + (s[i] - '0');
+                ans = ans * 10 - (s[i] - '0');
             } else {
                 break; // 遇到非数字字符停止
             }
         }
-        
-        j = f ? -ans : ans;
+
+        j = f ? ans : -ans;
         return it;
     }
 
-    // 输出重载（保持原样，这个递归写法是对的）
+    // 用非正数逐位输出，覆盖 int128 的最小值
     ostream &operator<<(ostream &os, const int128 &j) {
         if (j == 0) return os << "0";
         string ans;
         function<void(int128)> write = [&](int128 x) {
-            if (x < 0) ans += '-', x = -x;
-            if (x > 9) write(x / 10);
-            ans += (char)(x % 10 + '0');
+            if (x <= -10) write(x / 10);
+            ans += (char)('0' - x % 10);
         };
-        int128 temp = j;
-        if (temp < 0) {
-            ans += '-';
-            temp = -temp;
-        }
-        write(temp);
+        if (j < 0) ans += '-';
+        write(j > 0 ? -j : j);
         return os << ans;
     }
 }
 using namespace my128;
 ```
 
-**函数支持**：`abs()` 这种标准库函数可能不支持 `__int128`，建议自己写：`auto my_abs = [](int128 x) { return x < 0 ? -x : x; };`。
+**函数支持**：上面的 `abs()` 要求绝对值能用 `int128` 表示，最小值 $-2^{127}$ 的绝对值需要用无符号类型保存。
 
 **速度测试**：`__int128` 的乘法和加减法很快，但**除法和取模**相对较慢（比 `long long` 慢数倍），在有严格时限且大量取模的题目中要小心，并且不能直接cin/cout，需要转换成字符串（但一般只有中间过程会爆 long long，所以最后答案转成 long long 输出即可）。
 
@@ -8241,8 +8098,6 @@ while(getline(cin,line)){
 这里假设每行只有 $2$ 个或 $3$ 个整数。`if(ss>>v)` 是尝试读入第三个数，能直接处理行末多余空格，不要只凭 `ss.eof()` 判断是否还有参数。
 
 完整的读入和区间拆分见[CF 52C 环形区间例题](#example-cf-52c)。
-
-
 
 ### 重载比较运算符
 
